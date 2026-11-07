@@ -1,0 +1,117 @@
+package com.zeshan.securesnap
+
+import android.app.Activity
+import android.app.UiModeManager
+import android.content.Context
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+
+/** Listed in this order in Settings. */
+enum class ThemeMode(val label: String, val description: String) {
+    System("System default", "Light or dark, following your phone's setting"),
+    Light("Light", "Always light"),
+    Dark("Dark", "Always dark"),
+    MaterialYou("Material You", "Colours from your wallpaper, light or dark following your phone"),
+}
+
+object ThemePrefs {
+    private const val PREFS = "settings"
+    private const val KEY = "theme"
+
+    fun get(context: Context): ThemeMode {
+        val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+        return ThemeMode.entries.firstOrNull { it.name == name } ?: ThemeMode.System
+    }
+
+    fun set(context: Context, mode: ThemeMode) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, mode.name).apply()
+        apply(context, mode)
+    }
+
+    /** Pins the app's night mode so window background, status bar and resources match the choice. */
+    fun apply(context: Context, mode: ThemeMode) {
+        val ui = context.getSystemService(UiModeManager::class.java) ?: return
+        ui.setApplicationNightMode(
+            when (mode) {
+                ThemeMode.System, ThemeMode.MaterialYou -> UiModeManager.MODE_NIGHT_AUTO
+                ThemeMode.Light -> UiModeManager.MODE_NIGHT_NO
+                ThemeMode.Dark -> UiModeManager.MODE_NIGHT_YES
+            }
+        )
+    }
+}
+
+private val Blue = Color(0xFF448AFF)
+
+private val DarkScheme = darkColorScheme(
+    primary = Blue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF1A3A6B),
+    onPrimaryContainer = Color(0xFFD0E4FF),
+    surface = Color(0xFF121212),
+    surfaceVariant = Color(0xFF1E1E1E),
+    background = Color(0xFF0A0A0A),
+    onBackground = Color(0xFFE0E0E0),
+    onSurface = Color(0xFFE0E0E0),
+    onSurfaceVariant = Color(0xFF9E9E9E),
+    outline = Color(0xFF333333),
+    error = Color(0xFFEF5350),
+)
+
+private val LightScheme = lightColorScheme(
+    primary = Color(0xFF0B57D0),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFD8E2FF),
+    onPrimaryContainer = Color(0xFF001A41),
+    surface = Color.White,
+    surfaceVariant = Color(0xFFEEF1F8),
+    background = Color(0xFFF8F9FF),
+    onBackground = Color(0xFF1A1C1E),
+    onSurface = Color(0xFF1A1C1E),
+    onSurfaceVariant = Color(0xFF44474F),
+    outline = Color(0xFFC4C6D0),
+    error = Color(0xFFBA1A1A),
+)
+
+/** "OK" colour for status dots and labels; darker in light mode so it stays readable on white. */
+val LocalSuccessColor = staticCompositionLocalOf { Color(0xFF66BB6A) }
+
+@Composable
+fun SecureSnapTheme(mode: ThemeMode, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    // ThemePrefs.apply() pins the app's night mode for Light/Dark, so this reflects every choice.
+    val dark = isSystemInDarkTheme()
+    val scheme = when {
+        mode == ThemeMode.MaterialYou && dark -> dynamicDarkColorScheme(context)
+        mode == ThemeMode.MaterialYou -> dynamicLightColorScheme(context)
+        dark -> DarkScheme
+        else -> LightScheme
+    }
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+
+    CompositionLocalProvider(LocalSuccessColor provides if (dark) Color(0xFF66BB6A) else Color(0xFF1E7B34)) {
+        MaterialTheme(colorScheme = scheme, content = content)
+    }
+}

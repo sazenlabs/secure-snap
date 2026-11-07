@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Secure Snap</string>
+    <string name="widget_description">Turn the screenshot watcher on or off</string>
+    <string name="tile_watcher">Snap watcher</string>
+</resources>
