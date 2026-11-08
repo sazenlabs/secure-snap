@@ -1,3 +1,21 @@
+# Signing keys (never commit)
+_working/release.keystore
+_working/release-keystore.properties
+*.jks
+*.keystore
+
+# Test harness downloads and outputs
+_working/compat/zips/
+_working/compat/out/
+_working/compat/*.log
+_working/compat/*.log.*
+_working/mockups/*.png
+_working/mockups/*.jpg
+_working/mockups/settings-review.xml
+
+# Design audit artifacts
+.impeccable/
+
 # Gradle
 .gradle/
 .kotlin/

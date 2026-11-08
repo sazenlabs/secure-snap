@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "secure-snap"
+rootProject.name = "securesnap"
 include(":app")

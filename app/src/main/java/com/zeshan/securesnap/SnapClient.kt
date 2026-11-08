@@ -1,27 +1,26 @@
 package com.zeshan.securesnap
 
 import android.content.ComponentName
-import android.content.ContentValues
 import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
-import android.os.Environment
+import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
-import android.provider.MediaStore
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import rikka.shizuku.Shizuku
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.coroutines.resume
 
 /** App-side access to the Shizuku capture service, plus saving the result to the gallery. */
@@ -36,8 +35,12 @@ object SnapClient {
     const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
     /** The connected helper, if any. Shared by manual captures and the watcher. */
+    @Volatile
     var service: ICaptureService? = null
         private set
+
+    private var connection: ServiceConnection? = null
+    private val connectMutex = Mutex()
 
     fun status(): Status = when {
         !Shizuku.pingBinder() -> Status.ShizukuMissing
@@ -64,26 +67,48 @@ object SnapClient {
 
     private fun args(context: Context) = Shizuku.UserServiceArgs(
         ComponentName(context.packageName, CaptureService::class.java.name),
-    ).daemon(false).processNameSuffix("capture").version(4)
+    ).daemon(false).processNameSuffix("capture").version(CaptureService.HELPER_VERSION)
 
-    suspend fun connect(context: Context): ICaptureService {
-        service?.takeIf { it.asBinder().pingBinder() }?.let { return it }
-        return withTimeout(8_000) {
-            suspendCancellableCoroutine { cont ->
-                val connection = object : ServiceConnection {
-                    override fun onServiceConnected(name: ComponentName, binder: IBinder) {
-                        val s = ICaptureService.Stub.asInterface(binder)
-                        service = s
-                        if (cont.isActive) cont.resume(s)
+    /**
+     * Binds once and reuses the connection. Binding on every retry leaked one connection per
+     * watcher cycle (every 3 s) because nothing called unbindUserService.
+     */
+    suspend fun connect(context: Context): ICaptureService = connectMutex.withLock {
+        service?.takeIf { it.asBinder().pingBinder() }?.let { return@withLock it }
+        val app = context.applicationContext
+        if (connection != null) disconnect(app)
+        try {
+            withTimeout(8_000) {
+                suspendCancellableCoroutine { cont ->
+                    val conn = object : ServiceConnection {
+                        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+                            val s = ICaptureService.Stub.asInterface(binder)
+                            service = s
+                            if (cont.isActive) cont.resume(s)
+                        }
+
+                        override fun onServiceDisconnected(name: ComponentName) {
+                            service = null
+                        }
                     }
-
-                    override fun onServiceDisconnected(name: ComponentName) {
-                        service = null
+                    synchronized(this@SnapClient) {
+                        connection = conn
+                        Shizuku.bindUserService(args(app), conn)
                     }
                 }
-                Shizuku.bindUserService(args(context.applicationContext), connection)
             }
+        } catch (e: TimeoutCancellationException) {
+            disconnect(app)
+            throw e
         }
+    }
+
+    @Synchronized
+    fun disconnect(context: Context) {
+        val conn = connection ?: return
+        connection = null
+        service = null
+        runCatching { Shizuku.unbindUserService(args(context.applicationContext), conn, false) }
     }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -99,44 +124,47 @@ object SnapClient {
         }
     }
 
-    /** Captures the screen and saves it to Pictures/Screenshots. Returns a message for the user. */
+    /** Captures the screen and saves it to the selected location. Returns a message for the user. */
     suspend fun snap(context: Context): SnapResult = withContext(Dispatchers.IO) {
-        when (status()) {
-            Status.ShizukuMissing -> return@withContext SnapResult("Shizuku is not running. Start it first.")
-            Status.NeedsPermission -> return@withContext SnapResult("Shizuku permission not granted. Open Secure Snap and grant it.")
-            Status.Ready -> Unit
-        }
         try {
+            when (status()) {
+                Status.ShizukuMissing -> return@withContext SnapResult(context.getString(R.string.shizuku_not_running))
+                Status.NeedsPermission -> return@withContext SnapResult(context.getString(R.string.shizuku_permission_missing))
+                Status.Ready -> Unit
+            }
             Log.i(TAG, "snap: connecting")
             val svc = connect(context)
             Log.i(TAG, "snap: connected, capturing")
             val pfd = withTimeout(15_000) { svc.capture() }
             Log.i(TAG, "snap: got pipe, saving")
-            val name = "Secure_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".png"
-            val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, name)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Screenshots")
-                put(MediaStore.Images.Media.IS_PENDING, 1)
+            // Close the pipe on every path: a leaked read end blocks the helper's writer forever.
+            val saved = ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
+                CaptureStore.save(context) { out -> input.copyTo(out) }
             }
-            val resolver = context.contentResolver
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                ?: return@withContext SnapResult("Could not create the image file.")
-            try {
-                resolver.openOutputStream(uri)!!.use { out ->
-                    ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.copyTo(out) }
-                }
-                resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-            } catch (e: Exception) {
-                resolver.delete(uri, null, null)
-                throw e
-            }
-            Log.i(TAG, "snap: saved $name")
-            SnapResult("Saved $name to Pictures/Screenshots", uri)
+            Log.i(TAG, "snap: saved ${saved.name}")
+            val result = SnapResult(
+                context.getString(R.string.saved_to, saved.name, CaptureStore.locationLabel(context)),
+                saved.uri,
+            )
+            CaptureStatus.record(context, success = true, message = result.message)
+            result
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "snap failed", e)
-            service = null
-            SnapResult("Screenshot failed: ${e.message ?: e.javaClass.simpleName}")
+            if (e is DeadObjectException || e is android.os.RemoteException) {
+                disconnect(context.applicationContext)
+            }
+            val detail = e.message ?: e.javaClass.simpleName
+            val message = when {
+                detail.contains("SurfaceFlinger allows secure layers only") ->
+                    context.getString(R.string.error_secure_refused)
+                detail.contains("did not answer the capture request") ->
+                    context.getString(R.string.error_capture_timeout)
+                else -> context.getString(R.string.screenshot_failed, detail)
+            }
+            CaptureStatus.record(context, success = false, message = message)
+            SnapResult(message)
         }
     }
 }

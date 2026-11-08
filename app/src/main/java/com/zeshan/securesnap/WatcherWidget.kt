@@ -11,7 +11,11 @@ import android.widget.RemoteViews
 /** Home-screen widget: shows the watcher's status; tapping it turns the watcher on or off. */
 class WatcherWidget : AppWidgetProvider() {
 
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = push(context, manager, ids)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // Do not trust the broadcast's ids: use the real widget ids for this provider.
+        val realIds = manager.getAppWidgetIds(ComponentName(context, WatcherWidget::class.java))
+        if (realIds.isNotEmpty()) push(context, manager, realIds)
+    }
 
     companion object {
         fun refresh(context: Context) {
@@ -31,10 +35,17 @@ class WatcherWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_watcher).apply {
                 setInt(R.id.widget_root, "setBackgroundResource", if (enabled) R.drawable.widget_bg_on else R.drawable.widget_bg)
                 setTextViewText(R.id.widget_status, label)
-                setContentDescription(R.id.widget_root, "Secure Snap watcher: $label. Tap to turn ${if (enabled) "off" else "on"}.")
+                setContentDescription(
+                    R.id.widget_root,
+                    context.getString(
+                        R.string.widget_content_description,
+                        label,
+                        context.getString(if (enabled) R.string.widget_turn_off else R.string.widget_turn_on),
+                    ),
+                )
                 setOnClickPendingIntent(R.id.widget_root, tap)
             }
-            manager.updateAppWidget(ids, views)
+            runCatching { manager.updateAppWidget(ids, views) }
         }
     }
 }

@@ -32,7 +32,9 @@ class WatcherTileService : TileService() {
     private fun update() {
         val tile = qsTile ?: return
         tile.state = if (LogcatWatcher.isEnabled(this)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.subtitle = watcherLabel(this)
+        val label = watcherLabel(this)
+        tile.subtitle = label
+        tile.stateDescription = label
         tile.updateTile()
     }
 
@@ -44,7 +46,7 @@ class WatcherTileService : TileService() {
 
 /** Short status shared by the tile and widget. */
 fun watcherLabel(context: Context): String = when {
-    !LogcatWatcher.isEnabled(context) -> "Off"
-    LogcatWatcher.state == LogcatWatcher.State.Active -> "Watching"
-    else -> "Waiting for Shizuku"
+    !LogcatWatcher.isEnabled(context) -> context.getString(R.string.status_off)
+    LogcatWatcher.state == LogcatWatcher.State.Active -> context.getString(R.string.tile_watching)
+    else -> context.getString(R.string.tile_waiting)
 }

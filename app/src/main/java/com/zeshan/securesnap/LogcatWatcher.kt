@@ -7,9 +7,11 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +40,7 @@ class LogcatWatcher : Service() {
     private var watchJob: Job? = null
     private var listening = false
     @Volatile private var capturing = false
+    @Volatile private var lastCaptureAt = 0L
 
     private val binderReceived = Shizuku.OnBinderReceivedListener { scope.launch { refresh() } }
     private val binderDead = Shizuku.OnBinderDeadListener { scope.launch { refresh() } }
@@ -103,7 +106,17 @@ class LogcatWatcher : Service() {
                         ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().useLines { lines ->
                             for (line in lines) {
                                 if (line.startsWith("SNAP_TRIGGER")) {
-                                    Log.i(TAG, "Trigger received: $line")
+                                    val parts = line.trim().split(Regex("\\s+"))
+                                    val source = parts.getOrNull(1) ?: "log"
+                                    val uid = parts.getOrNull(2)
+                                    // A log line alone is not proof of a screenshot: any app can write
+                                    // one. Only system emitters (or system apps such as vendor
+                                    // screenshot services) are trusted.
+                                    if (source == "log" && !isTrustedLogUid(applicationContext, uid)) {
+                                        Log.i(TAG, "Ignoring log trigger from untrusted uid $uid")
+                                        continue
+                                    }
+                                    Log.i(TAG, "Trigger received ($source uid=$uid)")
                                     scope.launch { onScreenshotDetected(svc) }
                                 }
                             }
@@ -124,7 +137,14 @@ class LogcatWatcher : Service() {
 
     private suspend fun onScreenshotDetected(svc: ICaptureService) {
         if (capturing) return
+        // A save can itself produce matching log lines (media scanner, notification). Never let
+        // one capture immediately trigger another; this is a safety net behind the helper filter.
+        if (SystemClock.elapsedRealtime() - lastCaptureAt < 4_000) {
+            Log.i(TAG, "Ignoring trigger shortly after a capture")
+            return
+        }
         capturing = true
+        var attempted = false
         try {
             val secure = withContext(Dispatchers.IO) { runCatching { svc.isTopWindowSecure }.getOrDefault(false) }
             if (!secure) {
@@ -132,29 +152,57 @@ class LogcatWatcher : Service() {
                 return
             }
             delay(300)
+            attempted = true
             SnapNotifier.show(applicationContext, SnapClient.snap(applicationContext))
         } catch (e: Exception) {
             Log.e(TAG, "auto-capture failed", e)
         } finally {
             capturing = false
+            if (attempted) lastCaptureAt = SystemClock.elapsedRealtime()
         }
+    }
+
+    /** Numeric uids (or u0_a123 names) are trusted only when they belong to a system package. */
+    private fun isTrustedLogUid(context: Context, token: String?): Boolean {
+        if (token == null) return false
+        val uid = parseUid(token) ?: return token in SYSTEM_USERS
+        if (uid <= 1003) return true
+        trustedUids[token]?.let { return it }
+        val pm = context.packageManager
+        val packages = pm.getPackagesForUid(uid)
+        val trusted = packages?.any { pkg ->
+            val info = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull()
+            info != null &&
+                (info.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+        } ?: false
+        trustedUids[token] = trusted
+        return trusted
+    }
+
+    /** logcat -v uid prints either the numeric uid or a username such as u0_a237. */
+    private fun parseUid(token: String): Int? {
+        token.toIntOrNull()?.let { return it }
+        val match = Regex("^u(\\d+)_a(\\d+)$").find(token) ?: return null
+        val user = match.groupValues[1].toInt()
+        val app = match.groupValues[2].toInt()
+        return user * 100_000 + 10_000 + app
     }
 
     private fun buildNotification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Screenshot watcher", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL_ID, getString(R.string.channel_watcher), NotificationManager.IMPORTANCE_LOW),
         )
         val status = SnapClient.status()
         val (title, text, tapIntent) = when {
             state == State.Active ->
-                Triple("Secure Snap is watching", "Take a screenshot normally — protected screens are captured automatically", Intent(this, MainActivity::class.java))
+                Triple(getString(R.string.watcher_active_title), getString(R.string.watcher_active_text), Intent(this, MainActivity::class.java))
             status == SnapClient.Status.NeedsPermission ->
-                Triple("Shizuku permission needed", "Tap to open Secure Snap and allow it", Intent(this, MainActivity::class.java))
+                Triple(getString(R.string.watcher_permission_title), getString(R.string.watcher_permission_text), Intent(this, MainActivity::class.java))
             status == SnapClient.Status.ShizukuMissing ->
-                Triple("Waiting for Shizuku", "Tap to open Shizuku. Watching resumes once it's running", SnapClient.shizukuIntent(this))
+                Triple(getString(R.string.watcher_waiting_title), getString(R.string.watcher_waiting_text), SnapClient.shizukuIntent(this))
             else ->
-                Triple("Secure Snap is starting", "Connecting to Shizuku…", Intent(this, MainActivity::class.java))
+                Triple(getString(R.string.watcher_starting_title), getString(R.string.watcher_starting_text), Intent(this, MainActivity::class.java))
         }
         val stop = PendingIntent.getService(
             this, 0,
@@ -168,7 +216,7 @@ class LogcatWatcher : Service() {
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Turn off", stop).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.action_turn_off), stop).build())
             .build()
     }
 
@@ -176,6 +224,13 @@ class LogcatWatcher : Service() {
 
     companion object {
         private const val TAG = "SecureSnap"
+        /** Cached decision for numeric log uids; package flags do not change while we run. */
+        private val trustedUids = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+        /** Usernames logcat prints for OS daemons (apps print numbers or u0_a123). */
+        private val SYSTEM_USERS = setOf(
+            "root", "system", "shell", "radio", "graphics", "media", "audioserver", "cameraserver",
+            "bluetooth", "wifi", "nfc", "keystore", "netd", "zygote", "surfaceflinger", "installd", "logd",
+        )
         // Extended regex for logcat -e, matched on every tag. OPPO logs SCREEN_SHOT, Xiaomi logs GlobalScreenshot,
         // AOSP/Pixel and most others log a Screenshot class; Samsung also has SmartCapture. The helper also
         // reports the power + volume-down key combo, so brands that log nothing readable still work.

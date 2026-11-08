@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Private release key; see _working/release-keystore.properties (gitignored, back it up).
+val releaseKeystoreProperties = rootProject.file("_working/release-keystore.properties")
+val releaseKeystore = Properties().apply {
+    if (releaseKeystoreProperties.exists()) {
+        releaseKeystoreProperties.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -25,12 +35,24 @@ android {
                 keyPassword = System.getenv("DEBUG_KEY_PASSWORD") ?: "android"
             }
         }
+        create("release") {
+            if (releaseKeystoreProperties.exists()) {
+                storeFile = file(releaseKeystore.getProperty("storeFile"))
+                storePassword = releaseKeystore.getProperty("storePassword")
+                keyAlias = releaseKeystore.getProperty("keyAlias")
+                keyPassword = releaseKeystore.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseKeystoreProperties.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 
@@ -48,6 +70,13 @@ android {
     buildFeatures {
         compose = true
         aidl = true
+    }
+
+    applicationVariants.all {
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+                "securesnap-${versionName}-${buildType.name}.apk"
+        }
     }
 }
 

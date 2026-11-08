@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Secure Snap · UI directions</title>
+<style>
+  .icon {
+    width: 18px; height: 18px; flex: 0 0 auto;
+    fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* ---------------------------------------------------------------- page */
+  :root {
+    color-scheme: dark;
+    --page-bg: #0b0e0c;
+    --page-surface: #121714;
+    --page-line: #242c27;
+    --page-ink: #e8eee9;
+    --page-muted: #8c9a91;
+    --page-accent: #9be7c4;
+    --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(1100px 500px at 50% -180px, rgba(155, 231, 196, .07), transparent 70%),
+      var(--page-bg);
+    color: var(--page-ink);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  [hidden] { display: none !important; }
+  button { font-family: inherit; }
+  .page { max-width: 1360px; margin: 0 auto; padding: 26px 30px 54px; }
+
+  header.top {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--page-line);
+    margin-bottom: 30px;
+  }
+  .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto;
+    background: var(--page-accent); color: #082019;
+    display: grid; place-items: center;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), inset 0 -8px 16px rgba(9, 32, 24, .12);
+  }
+  .brand-mark svg { width: 20px; height: 20px; }
+  .brand h1 { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -.025em; }
+  .brand h1 span { color: var(--page-muted); font-weight: 400; }
+  .brand p { margin: 3px 0 0; font-size: 12.5px; color: var(--page-muted); line-height: 1.4; }
+
+  .top-controls { display: flex; align-items: flex-end; gap: 22px; flex: 0 0 auto; }
+  .control-block { display: flex; flex-direction: column; gap: 6px; }
+  .control-label {
+    font-size: 10px; letter-spacing: .13em; text-transform: uppercase;
+    color: var(--page-muted); font-weight: 650;
+  }
+  .seg {
+    display: inline-flex; padding: 3px; gap: 2px;
+    background: var(--page-surface); border: 1px solid var(--page-line); border-radius: 10px;
+  }
+  .seg button {
+    appearance: none; border: 0; background: transparent; color: var(--page-muted);
+    font-size: 11.5px; font-weight: 600; padding: 6px 10px; border-radius: 7px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .seg button:hover { color: var(--page-ink); }
+  .seg button[aria-pressed="true"] { background: #e9f0ea; color: #101512; }
+  .seg button:focus-visible { outline: 2px solid var(--page-accent); outline-offset: 1px; }
+  .seg.small button { font-size: 10.5px; padding: 5px 8px; }
+  .spec {
+    display: inline-flex; align-items: center; height: 32px;
+    font-size: 11.5px; color: var(--page-muted); font-variant-numeric: tabular-nums;
+  }
+
+  /* --------------------------------------------------------------- stage */
+  .stage {
+    display: grid;
+    grid-template-columns: repeat(3, 376px);
+    gap: 26px;
+    justify-content: center;
+    align-items: start;
+  }
+  .phone-unit { min-width: 0; }
+  .phone-meta { padding: 0 6px 13px; }
+  .meta-top { display: flex; align-items: baseline; gap: 9px; }
+  .index {
+    font-size: 10.5px; color: var(--page-muted); font-weight: 600;
+    letter-spacing: .12em; font-variant-numeric: tabular-nums;
+  }
+  .phone-meta h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+  .meta-tag {
+    margin-left: auto; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--page-muted); border: 1px solid var(--page-line); border-radius: 999px;
+    padding: 3px 7px;
+  }
+  .phone-meta p { margin: 5px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--page-muted); max-width: 36ch; }
+
+  .phone {
+    width: 376px; height: 796px; padding: 8px; border-radius: 46px;
+    background: linear-gradient(160deg, #202622, #151a17 55%, #1c221e);
+    box-shadow:
+      0 34px 70px -24px rgba(0, 0, 0, .85),
+      0 0 0 1px #333c36,
+      inset 0 0 0 2px rgba(255, 255, 255, .035);
+  }
+  .screen {
+    position: relative; width: 360px; height: 780px; border-radius: 38px;
+    overflow: hidden; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-ui); font-size: 13.5px; line-height: 1.4;
+
+    /* Default: static light. Every theme overrides these roles. */
+    --bg: #f5f8f4;
+    --surface: #fbfdfa;
+    --surface-2: #eef3ed;
+    --surface-3: #e4ebe3;
+    --text: #171d19;
+    --muted: #4b554e;
+    --outline: #c3ccc3;
+    --primary: #00696b;
+    --on-primary: #ffffff;
+    --primary-container: #a6f2f1;
+    --on-primary-container: #00201f;
+    --secondary-container: #d5e8e4;
+    --on-secondary-container: #0b2b28;
+    --error: #b3261e;
+    --on-error: #ffffff;
+    --error-container: #f9dedc;
+    --on-error-container: #410e0b;
+    --success: #256b3a;
+    --inverse: #2b322d;
+    --on-inverse: #eff4ee;
+  }
+  .screen[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d1412;
+    --surface: #111917;
+    --surface-2: #1a2320;
+    --surface-3: #222d29;
+    --text: #dee7e1;
+    --muted: #a9b5ae;
+    --outline: #3c4a44;
+    --primary: #7fd8d6;
+    --on-primary: #003735;
+    --primary-container: #00504f;
+    --on-primary-container: #a6f2f1;
+    --secondary-container: #2d4541;
+    --on-secondary-container: #cde9e3;
+    --error: #ffb4ab;
+    --on-error: #690005;
+    --error-container: #8c1d18;
+    --on-error-container: #ffdad6;
+    --success: #8fd9a1;
+    --inverse: #dee7e1;
+    --on-inverse: #18211d;
+  }
+  .screen[data-theme="you"] { color-scheme: light; }
+  /* Signals that the view scrolls; also softens the cropped content at the frame edge. */
+  .screen::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 24px;
+    background: linear-gradient(to top, var(--bg), transparent);
+    pointer-events: none; z-index: 6;
+  }
+
+  .statusbar {
+    flex: 0 0 auto; height: 30px; display: flex; align-items: center;
+    justify-content: space-between; padding: 7px 18px 0;
+    font-size: 11.5px; font-weight: 650; letter-spacing: .01em; opacity: .92;
+  }
+  .status-icons { display: flex; align-items: center; gap: 4px; }
+  .status-icons .icon { width: 13px; height: 13px; }
+
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .appbar {
+    flex: 0 0 auto; height: 56px; display: flex; align-items: center;
+    gap: 8px; padding: 0 12px 0 20px;
+  }
+  .appbar h3 {
+    flex: 1; margin: 0; font-size: 19px; font-weight: 600;
+    letter-spacing: -.02em; outline: none;
+  }
+  .appbar-spacer { width: 40px; flex: 0 0 auto; }
+  .icon-btn {
+    appearance: none; width: 40px; height: 40px; flex: 0 0 auto;
+    border: 0; border-radius: 50%; background: transparent; color: var(--text);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--surface-2); }
+  .icon-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn svg.icon { width: 20px; height: 20px; }
+
+  .scroll {
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+    padding: 4px 16px 26px; scrollbar-width: none; overscroll-behavior: contain;
+  }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  /* ---------------------------------------------------------------- home */
+  .hero {
+    background: var(--surface-2); border: 1px solid var(--outline);
+    border-radius: 26px; padding: 18px;
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .eyebrow {
+    font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); font-weight: 650;
+  }
+  .status-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 9px; border-radius: 999px;
+    background: var(--primary-container); color: var(--on-primary-container);
+    font-size: 11px; font-weight: 650;
+  }
+  .status-chip .dot { background: currentColor; }
+  .status-chip[data-state="paused"] {
+    background: var(--surface-3); color: var(--muted);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; display: inline-block; }
+  .hero-title {
+    margin: 12px 0 3px; font-size: 29px; line-height: 1.12;
+    font-weight: 600; letter-spacing: -.035em;
+  }
+  .hero-sub { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  .hero-rows { margin-top: 15px; border-top: 1px solid var(--outline); }
+  .srow {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 0; border-bottom: 1px solid var(--outline);
+    font-size: 12.5px;
+  }
+  .srow:last-child { border-bottom: 0; }
+  .srow .label { color: var(--muted); }
+  .sval { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .sval.ok { color: var(--success); }
+  .sval.warn { color: var(--error); }
+  .sval .dot { background: currentColor; }
+
+  .hero-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .btn {
+    appearance: none; border: 1px solid transparent; border-radius: 22px;
+    min-height: 44px; padding: 0 15px; display: inline-flex; align-items: center;
+    justify-content: center; gap: 6px;
+    font-size: 12.5px; font-weight: 650; line-height: 1; cursor: pointer;
+    white-space: nowrap; text-decoration: none;
+  }
+  .btn svg.icon { width: 15px; height: 15px; }
+  .btn-filled { flex: 1; background: var(--primary); color: var(--on-primary); }
+  .btn-filled:hover { filter: brightness(1.05); }
+  .btn-outlined { background: transparent; border-color: var(--outline); color: var(--text); }
+  .btn-outlined:hover { background: var(--surface-3); }
+  .btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .btn-text { background: transparent; color: var(--primary); padding: 0 10px; }
+  .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 20px 2px 10px;
+  }
+  .section-head h4 {
+    margin: 0; font-size: 11px; letter-spacing: .11em; text-transform: uppercase;
+    color: var(--muted); font-weight: 650;
+  }
+  .count {
+    font-size: 11.5px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .thumb {
+    appearance: none; display: block; width: 100%; padding: 0;
+    background: var(--surface); border: 1px solid var(--outline);
+    border-radius: 16px; overflow: hidden; text-align: left;
+    color: var(--text); cursor: pointer;
+  }
+  .thumb:hover { border-color: var(--primary); }
+  .thumb:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .thumb-shot { aspect-ratio: 3 / 4; overflow: hidden; background: #0b0f14; }
+  .thumb-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 8px 10px; font-size: 11.5px;
+  }
+  .thumb-foot .app { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thumb-foot .time { color: var(--muted); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+
+  .empty {
+    text-align: center; padding: 30px 20px 26px;
+    border: 1px solid var(--outline); border-radius: 22px; background: var(--surface-2);
+  }
+  .empty-icon {
+    width: 46px; height: 46px; margin: 0 auto 12px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--primary-container); color: var(--on-primary-container);
+  }
+  .empty-icon svg.icon { width: 21px; height: 21px; }
+  .empty h4 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .empty p { margin: 0 auto 14px; max-width: 29ch; font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+  .banner {
+    display: flex; gap: 10px; padding: 12px; margin-bottom: 12px;
+    border-radius: 18px; background: var(--error-container); color: var(--on-error-container);
+    border: 1px solid color-mix(in oklch, var(--error) 30%, transparent);
+  }
+  .banner svg.icon { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 1px; }
+  .banner strong { display: block; font-size: 12.5px; font-weight: 650; }
+  .banner p { margin: 2px 0 0; font-size: 11.5px; line-height: 1.4; opacity: .9; }
+
+  /* ------------------------------------------------------------- settings */
+  .group { margin-bottom: 18px; }
+  .group-label {
+    margin: 0 3px 7px; font-size: 10px; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--muted); font-weight: 650;
+  }
+  .group-card {
+    background: var(--surface-2); border: 1px solid var(--outline);
+    border-radius: 20px; overflow: hidden;
+  }
+  .row {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 52px; padding: 11px 14px; border-bottom: 1px solid var(--outline);
+  }
+  .row:last-child { border-bottom: 0; }
+  .row-tap { cursor: pointer; }
+  .row-tap:hover { background: var(--surface-3); }
+  .row-tap:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .row-title { font-size: 13px; font-weight: 550; }
+  .row-desc { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+
+  .sr {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .radio {
+    width: 18px; height: 18px; border-radius: 50%; flex: 0 0 auto;
+    border: 2px solid var(--muted); position: relative;
+  }
+  .row input:checked + .radio { border-color: var(--primary); }
+  .row input:checked + .radio::after {
+    content: ""; position: absolute; inset: 3px; border-radius: 50%;
+    background: var(--primary);
+  }
+
+  .switch {
+    appearance: none; position: relative; flex: 0 0 auto;
+    width: 48px; height: 28px; border-radius: 999px; cursor: pointer;
+    background: var(--surface-3); border: 1px solid var(--outline);
+    transition: background .18s ease, border-color .18s ease;
+  }
+  .switch::before { content: ""; position: absolute; inset: -9px; }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 20px; height: 20px; border-radius: 50%; background: var(--muted);
+    transition: transform .18s ease, background .18s ease;
+  }
+  .switch[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
+  .switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--on-primary); }
+  .switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+  .progress-meta {
+    display: flex; justify-content: space-between; gap: 10px;
+    padding: 13px 14px 8px; font-size: 11.5px; color: var(--muted);
+  }
+  .progress { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin: 0 14px 12px; }
+  .progress span { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
+  .setup-row { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+  .check {
+    width: 20px; height: 20px; flex: 0 0 auto; border-radius: 50%;
+    display: grid; place-items: center; border: 1.5px solid var(--outline); color: var(--muted);
+  }
+  .check.done { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .check svg.icon { width: 12px; height: 12px; }
+  .setup-state { font-size: 11px; color: var(--muted); }
+  .row-btn {
+    appearance: none; width: 100%; border: 0; background: transparent;
+    color: var(--primary); font-size: 12px; font-weight: 650;
+    padding: 13px 14px; text-align: left; cursor: pointer;
+  }
+  .row-btn:hover { background: var(--surface-3); }
+  .row-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+  .kv {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 11px 14px; font-size: 12.5px; border-bottom: 1px solid var(--outline);
+  }
+  .kv:last-child { border-bottom: 0; }
+  .kv > span:last-child { color: var(--muted); }
+  .kv .ok { color: var(--success); font-weight: 600; }
+
+  /* ---------------------------------------------------------------- shots */
+  .shot {
+    width: 100%; height: 100%; display: flex; flex-direction: column;
+    overflow: hidden; position: relative;
+  }
+  .thumb-shot .shot { --u: 1; }
+  .shot-full .shot { --u: 1.78; }
+
+  .shot-bank { background: #0b1522; color: #e9f1fb; padding: calc(9px * var(--u)); gap: calc(7px * var(--u)); }
+  .sb-top { display: flex; align-items: center; justify-content: space-between; }
+  .sb-brand { width: calc(34px * var(--u)); height: calc(5px * var(--u)); border-radius: calc(3px * var(--u)); background: #6ea8ff; }
+  .sb-menu { width: calc(15px * var(--u)); height: calc(4px * var(--u)); border-radius: 2px; background: #39485c; }
+  .sb-balance span { font-size: calc(5.2px * var(--u)); letter-spacing: .06em; text-transform: uppercase; color: #8ea3bd; }
+  .sb-balance strong { display: block; font-size: calc(15px * var(--u)); font-weight: 650; letter-spacing: -.035em; margin-top: calc(2px * var(--u)); }
+  .sb-cards { display: flex; gap: calc(5px * var(--u)); }
+  .sb-cards i {
+    flex: 1; height: calc(34px * var(--u)); border-radius: calc(6px * var(--u));
+    background: linear-gradient(135deg, #1b3a63, #11223a); border: 1px solid #2b466b;
+  }
+  .sb-list { display: flex; flex-direction: column; gap: calc(6px * var(--u)); margin-top: calc(2px * var(--u)); }
+  .sb-row { height: calc(9px * var(--u)); border-radius: calc(3px * var(--u)); background: #182a41; }
+
+  .shot-chat { background: #f7f3ec; color: #2b2620; padding: calc(9px * var(--u)); gap: calc(6px * var(--u)); }
+  .sc-head { display: flex; align-items: center; gap: calc(5px * var(--u)); }
+  .sc-head i { width: calc(15px * var(--u)); height: calc(15px * var(--u)); border-radius: 50%; background: #d7a05a; }
+  .sc-head b { font-size: calc(5.6px * var(--u)); font-weight: 650; }
+  .sc-day { text-align: center; font-size: calc(4.6px * var(--u)); color: #9a8f80; }
+  .bubble {
+    max-width: 80%; background: #fff; border-radius: calc(7px * var(--u));
+    padding: calc(5px * var(--u)) calc(6px * var(--u));
+    font-size: calc(5.2px * var(--u)); line-height: 1.35;
+    box-shadow: 0 1px 0 #e5ddd1;
+  }
+  .bubble.me { margin-left: auto; background: #d7e8cf; }
+  .sc-input {
+    margin-top: auto; height: calc(16px * var(--u)); border-radius: calc(9px * var(--u));
+    background: #fff; border: 1px solid #e2d9cc;
+  }
+
+  .shot-map { background: #edf1e5; position: relative; }
+  .map-block { position: absolute; background: #e2e8d8; border-radius: calc(3px * var(--u)); }
+  .map-block.a { width: 30%; height: 18%; left: 6%; top: 8%; }
+  .map-block.b { width: 26%; height: 14%; right: 6%; top: 18%; }
+  .map-block.c { width: 34%; height: 20%; left: 10%; bottom: 18%; }
+  .road { position: absolute; background: #dbe1cf; border-radius: 2px; }
+  .road.a { width: 140%; height: calc(9px * var(--u)); left: -20%; top: 32%; transform: rotate(-14deg); }
+  .road.b { width: calc(8px * var(--u)); height: 130%; left: 38%; top: -15%; transform: rotate(9deg); }
+  .road.c { width: 74%; height: calc(6px * var(--u)); left: 20%; top: 62%; transform: rotate(6deg); }
+  .road.d { width: calc(6px * var(--u)); height: 90%; right: 22%; top: 10%; transform: rotate(-7deg); }
+  .map-pin {
+    position: absolute; left: 53%; top: 36%;
+    width: calc(12px * var(--u)); height: calc(12px * var(--u));
+    background: #e25842; border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 0 0 calc(3px * var(--u)) rgba(226, 88, 66, .18);
+  }
+  .map-sheet {
+    position: absolute; left: calc(7px * var(--u)); right: calc(7px * var(--u));
+    bottom: calc(7px * var(--u)); background: #fff; border-radius: calc(8px * var(--u));
+    padding: calc(7px * var(--u)); font-size: calc(5.2px * var(--u));
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+  }
+  .map-sheet strong { display: block; font-size: calc(7px * var(--u)); margin-bottom: calc(2px * var(--u)); }
+  .map-sheet span { color: #6f7a63; }
+
+  .shot-mail { background: #15120f; color: #efe9e1; padding: calc(9px * var(--u)); gap: calc(7px * var(--u)); }
+  .sm-head { display: flex; align-items: center; justify-content: space-between; }
+  .sm-head b { font-size: calc(7px * var(--u)); font-weight: 650; }
+  .sm-head i { width: calc(10px * var(--u)); height: calc(10px * var(--u)); border-radius: 50%; background: #4a3f34; }
+  .sm-row { display: flex; align-items: center; gap: calc(5px * var(--u)); }
+  .sm-row .av { width: calc(13px * var(--u)); height: calc(13px * var(--u)); border-radius: 50%; background: #5c4a3a; flex: 0 0 auto; }
+  .sm-row .ln { flex: 1; display: flex; flex-direction: column; gap: calc(3px * var(--u)); }
+  .sm-row .ln b { height: calc(3px * var(--u)); border-radius: 2px; background: #4c4135; }
+  .sm-row .ln b:first-child { width: 55%; background: #8c7864; }
+
+  /* --------------------------------------------------------------- viewer */
+  .viewer {
+    position: absolute; inset: 0; z-index: 40;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column;
+  }
+  .viewer-bar { display: flex; align-items: center; gap: 8px; padding: 18px 12px 8px; flex: 0 0 auto; }
+  .viewer-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .viewer-title strong { font-size: 14px; font-weight: 600; }
+  .viewer-title span { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .viewer-canvas { flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px 18px; }
+  .shot-full {
+    width: min(100%, 300px); height: 100%; max-height: 620px;
+    border-radius: 16px; overflow: hidden; border: 1px solid var(--outline);
+  }
+  .viewer-actions { display: flex; gap: 8px; padding: 10px 16px 22px; flex: 0 0 auto; }
+  .viewer-actions .btn { flex: 1; }
+
+  /* ------------------------------------------------------------- snackbar */
+  .snackbar {
+    position: absolute; left: 14px; right: 14px; bottom: 16px; z-index: 30;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--inverse); color: var(--on-inverse);
+    border-radius: 14px; padding: 12px 14px; font-size: 12.5px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .32);
+    opacity: 0; transform: translateY(12px); pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .snackbar.show { opacity: 1; transform: none; pointer-events: auto; }
+  .snack-text { flex: 1; line-height: 1.35; }
+  .snack-action {
+    appearance: none; border: 0; background: transparent; color: inherit;
+    font-size: 12.5px; font-weight: 700; text-decoration: underline;
+    text-underline-offset: 3px; padding: 6px 2px; cursor: pointer; white-space: nowrap;
+  }
+  .snack-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+
+  /* ----------------------------------------------------------- unit extras */
+  .unit-extra { padding: 14px 6px 0; }
+  .extra-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .extra-label {
+    font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--page-muted); font-weight: 650; width: 62px; flex: 0 0 auto;
+  }
+  .wallpapers { display: flex; gap: 7px; }
+  .wp {
+    appearance: none; width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid transparent; padding: 0; cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16);
+  }
+  .wp[aria-pressed="true"] { border-color: var(--page-ink); }
+  .wp:focus-visible { outline: 2px solid var(--page-accent); outline-offset: 2px; }
+  .wp[data-wp="tidal"] { background: radial-gradient(circle at 30% 28%, #74dad4, transparent 62%), radial-gradient(circle at 72% 74%, #3e80ba, transparent 66%), #0d2833; }
+  .wp[data-wp="ember"] { background: radial-gradient(circle at 30% 28%, #f2a45f, transparent 62%), radial-gradient(circle at 72% 74%, #c4523e, transparent 66%), #2a1512; }
+  .wp[data-wp="bloom"] { background: radial-gradient(circle at 30% 28%, #ea93b0, transparent 62%), radial-gradient(circle at 72% 74%, #9a5bc4, transparent 66%), #2a1220; }
+  .wp[data-wp="moss"] { background: radial-gradient(circle at 30% 28%, #b4cf77, transparent 62%), radial-gradient(circle at 72% 74%, #4e8c5a, transparent 66%), #142116; }
+  .wp[data-wp="iris"] { background: radial-gradient(circle at 30% 28%, #a396f2, transparent 62%), radial-gradient(circle at 72% 74%, #5e6ad2, transparent 66%), #1a1730; }
+  .extra-note {
+    margin: 2px 0 0 74px; font-size: 11.5px; line-height: 1.45;
+    color: var(--page-muted); max-width: 34ch;
+  }
+
+  .page-foot {
+    margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--page-line);
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    font-size: 11.5px; color: var(--page-muted);
+  }
+  .page-foot code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 11px; }
+
+  .js-error {
+    margin: 0 0 18px; padding: 12px 14px; border-radius: 12px;
+    background: #3b1414; color: #ffd7d2; border: 1px solid #7f2a2a;
+    font-size: 12px; white-space: pre-wrap;
+  }
+
+  /* ------------------------------------------------------------ responsive */
+  @media (max-width: 1230px) {
+    .stage { grid-template-columns: 376px; gap: 42px; }
+    .phone-meta p { max-width: 46ch; }
+  }
+  @media (max-width: 760px) {
+    .page { padding: 20px 16px 42px; }
+    header.top { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .brand { align-items: flex-start; min-width: 0; }
+    .brand > div { min-width: 0; }
+    .brand p { max-width: 100%; }
+    .top-controls {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px 14px; width: 100%; flex: none;
+    }
+    .control-block { min-width: 0; }
+    .stage { grid-template-columns: minmax(0, 376px); justify-items: center; }
+  }
+  @media (max-width: 560px) {
+    .top-controls { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 561px) and (max-width: 760px) {
+    .top-controls { grid-template-columns: auto auto auto; justify-content: space-between; }
+  }
+  @media (max-width: 400px) {
+    .phone { zoom: .9; }
+    .page { padding-left: 10px; padding-right: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.12.37.4.67.76.84H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".7" style="fill:currentColor;stroke:none"/></symbol>
+  <symbol id="i-cell" viewBox="0 0 24 24"><rect x="2" y="15" width="3" height="5" rx="1" style="fill:currentColor;stroke:none"/><rect x="7" y="12" width="3" height="8" rx="1" style="fill:currentColor;stroke:none"/><rect x="12" y="9" width="3" height="11" rx="1" style="fill:currentColor;stroke:none"/><rect x="17" y="6" width="3" height="14" rx="1" style="fill:currentColor;stroke:none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="1.5" y="7" width="19" height="10" rx="3"/><path d="M23 10.2v3.6"/><rect x="3.8" y="9.2" width="12" height="5.6" rx="1.6" style="fill:currentColor;stroke:none"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera"/></svg></div>
+      <div>
+        <h1>Secure Snap <span>· UI directions</span></h1>
+        <p>One app, three color systems. Interactive: switch screens, toggle the watcher, open captures, change the wallpaper.</p>
+      </div>
+    </div>
+    <div class="top-controls">
+      <div class="control-block">
+        <span class="control-label">Screen</span>
+        <div class="seg" role="group" aria-label="Preview screen">
+          <button type="button" data-screen-view="home" aria-pressed="true">Home</button>
+          <button type="button" data-screen-view="settings" aria-pressed="false">Settings</button>
+        </div>
+      </div>
+      <div class="control-block">
+        <span class="control-label">Scenario</span>
+        <div class="seg" role="group" aria-label="Preview scenario">
+          <button type="button" data-scenario="populated" aria-pressed="true">Populated</button>
+          <button type="button" data-scenario="empty" aria-pressed="false">Empty</button>
+          <button type="button" data-scenario="failure" aria-pressed="false">Failure</button>
+        </div>
+      </div>
+      <div class="control-block">
+        <span class="control-label">Viewport</span>
+        <span class="spec">360 × 780 dp</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <article class="phone-unit" data-unit="0">
+      <div class="phone-meta">
+        <div class="meta-top"><span class="index">01</span><h2>Light</h2><span class="meta-tag">Static</span></div>
+        <p>Jade on paper. Built for daylight, dense lists and one-hand use.</p>
+      </div>
+      <div class="phone-slot"></div>
+    </article>
+
+    <article class="phone-unit" data-unit="1">
+      <div class="phone-meta">
+        <div class="meta-top"><span class="index">02</span><h2>Dark</h2><span class="meta-tag">Static</span></div>
+        <p>A low-glare instrument panel. Tinted charcoal, never pure black.</p>
+      </div>
+      <div class="phone-slot"></div>
+    </article>
+
+    <article class="phone-unit" data-unit="2">
+      <div class="phone-meta">
+        <div class="meta-top"><span class="index">03</span><h2>Material You</h2><span class="meta-tag">Dynamic</span></div>
+        <p>Wallpaper-derived color. The whole surface recomposes when the seed changes.</p>
+      </div>
+      <div class="phone-slot"></div>
+      <div class="unit-extra">
+        <div class="extra-row">
+          <span class="extra-label">Wallpaper</span>
+          <div class="wallpapers" role="group" aria-label="Wallpaper for Material You">
+            <button type="button" class="wp" data-wp="tidal" aria-pressed="false" aria-label="Tidal wallpaper"></button>
+            <button type="button" class="wp" data-wp="ember" aria-pressed="false" aria-label="Ember wallpaper"></button>
+            <button type="button" class="wp" data-wp="bloom" aria-pressed="false" aria-label="Bloom wallpaper"></button>
+            <button type="button" class="wp" data-wp="moss" aria-pressed="false" aria-label="Moss wallpaper"></button>
+            <button type="button" class="wp" data-wp="iris" aria-pressed="true" aria-label="Iris wallpaper"></button>
+          </div>
+        </div>
+        <div class="extra-row tone-row">
+          <span class="extra-label">Tone</span>
+          <div class="seg small" role="group" aria-label="Material You tone">
+            <button type="button" data-tone="light" aria-pressed="true">Light</button>
+            <button type="button" data-tone="dark" aria-pressed="false">Dark</button>
+          </div>
+        </div>
+        <p class="extra-note">Every role — surface, container, outline, action — is generated from the wallpaper seed, not tinted by hand.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="page-foot">
+    <span>Material 3 roles · <code>360 × 780 dp</code> · tap a capture to open it</span>
+    <span>Mockup for review — not the shipped build.</span>
+  </footer>
+</div>
+
+<template id="phone-tpl">
+  <div class="phone">
+    <div class="screen" data-theme="light">
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="status-icons">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cell"/></svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wifi"/></svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-battery"/></svg>
+        </span>
+      </div>
+
+      <section class="view view-home">
+        <header class="appbar">
+          <h3>Secure Snap</h3>
+          <button type="button" class="icon-btn" data-action="open-settings" aria-label="Open settings">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg>
+          </button>
+        </header>
+        <div class="scroll">
+          <div class="banner" data-role="failure" role="status" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg>
+            <div>
+              <strong>Last capture failed</strong>
+              <p>Android 12–13 refuse secure layers. Use Android 14+, or a module that removes FLAG_SECURE.</p>
+            </div>
+          </div>
+
+          <section class="hero" aria-label="Watcher status">
+            <div class="hero-top">
+              <span class="eyebrow">Watcher</span>
+              <span class="status-chip" data-role="chip" data-state="active">
+                <span class="dot"></span><span data-role="chip-text">Active</span>
+              </span>
+            </div>
+            <h4 class="hero-title" data-role="hero-title">Watching</h4>
+            <p class="hero-sub" data-role="hero-sub">Protected captures are on</p>
+            <div class="hero-rows">
+              <div class="srow">
+                <span class="label">Shizuku</span>
+                <span class="sval ok"><span class="dot"></span>Connected</span>
+              </div>
+              <div class="srow">
+                <span class="label">Protected capture</span>
+                <span class="sval ok"><span class="dot"></span>On</span>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-filled" data-action="toggle-watch">Stop watching</button>
+              <button type="button" class="btn btn-outlined" data-action="capture-now">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera"/></svg>Capture now
+              </button>
+            </div>
+          </section>
+
+          <div class="section-head">
+            <h4>Recent captures</h4>
+            <span class="count" data-role="count">4</span>
+          </div>
+          <div class="grid" data-role="grid"></div>
+
+          <div class="empty" data-role="empty" hidden>
+            <div class="empty-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera"/></svg></div>
+            <h4>No captures yet</h4>
+            <p data-role="empty-copy">Start watching, then take a screenshot on a protected app.</p>
+            <button type="button" class="btn btn-tonal" data-action="empty-cta">Start watching</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="view view-settings" hidden>
+        <header class="appbar">
+          <button type="button" class="icon-btn" data-action="back" aria-label="Back">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"/></svg>
+          </button>
+          <h3>Settings</h3>
+          <span class="appbar-spacer"></span>
+        </header>
+        <div class="scroll">
+          <div class="group">
+            <h4 class="group-label">Captures</h4>
+            <div class="group-card">
+              <label class="row row-tap">
+                <span class="row-text">
+                  <span class="row-title">Gallery</span>
+                  <span class="row-desc">Pictures/Screenshots, visible to other apps</span>
+                </span>
+                <input class="sr" type="radio" name="storage" value="gallery" checked>
+                <span class="radio" aria-hidden="true"></span>
+              </label>
+              <label class="row row-tap">
+                <span class="row-text">
+                  <span class="row-title">App only</span>
+                  <span class="row-desc">Private storage, only Secure Snap can read</span>
+                </span>
+                <input class="sr" type="radio" name="storage" value="app">
+                <span class="radio" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="group">
+            <h4 class="group-label">Privacy</h4>
+            <div class="group-card">
+              <div class="row">
+                <span class="row-text">
+                  <span class="row-title">Allow screenshots of Secure Snap</span>
+                  <span class="row-desc">Off hides this app and its captures from screenshots and recents</span>
+                </span>
+                <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Allow screenshots of Secure Snap" data-action="toggle-shots"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="group">
+            <h4 class="group-label">Appearance</h4>
+            <div class="group-card">
+              <label class="row row-tap">
+                <span class="row-text"><span class="row-title">System default</span></span>
+                <input class="sr" type="radio" name="appearance" value="system">
+                <span class="radio" aria-hidden="true"></span>
+              </label>
+              <label class="row row-tap">
+                <span class="row-text"><span class="row-title">Light</span></span>
+                <input class="sr" type="radio" name="appearance" value="light">
+                <span class="radio" aria-hidden="true"></span>
+              </label>
+              <label class="row row-tap">
+                <span class="row-text"><span class="row-title">Dark</span></span>
+                <input class="sr" type="radio" name="appearance" value="dark">
+                <span class="radio" aria-hidden="true"></span>
+              </label>
+              <label class="row row-tap">
+                <span class="row-text"><span class="row-title">Material You</span></span>
+                <input class="sr" type="radio" name="appearance" value="you">
+                <span class="radio" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="group">
+            <h4 class="group-label">Setup</h4>
+            <div class="group-card">
+              <div class="progress-meta"><span>2 of 6 done</span><span>4 remaining</span></div>
+              <div class="progress"><span style="width:33%"></span></div>
+              <div class="row setup-row">
+                <span class="check done"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span>
+                <span class="row-text"><span class="row-title">Start Shizuku</span></span>
+                <span class="setup-state">Done</span>
+              </div>
+              <div class="row setup-row">
+                <span class="check done"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span>
+                <span class="row-text"><span class="row-title">Allow Secure Snap</span></span>
+                <span class="setup-state">Done</span>
+              </div>
+              <div class="row setup-row" data-role="setup-extra" hidden>
+                <span class="check"></span>
+                <span class="row-text"><span class="row-title">Let Secure Snap run in the background</span></span>
+                <button type="button" class="btn-text" style="padding:0">Allow</button>
+              </div>
+              <div class="row setup-row" data-role="setup-extra" hidden>
+                <span class="check"></span>
+                <span class="row-text"><span class="row-title">Start Shizuku on boot</span></span>
+                <span class="setup-state">Open</span>
+              </div>
+              <div class="row setup-row" data-role="setup-extra" hidden>
+                <span class="check"></span>
+                <span class="row-text"><span class="row-title">Let Shizuku run in the background</span></span>
+                <span class="setup-state">Open</span>
+              </div>
+              <button type="button" class="row-btn" data-action="toggle-setup">Review setup</button>
+            </div>
+          </div>
+
+          <div class="group">
+            <h4 class="group-label">About</h4>
+            <div class="group-card">
+              <div class="kv"><span>Version</span><span>0.1.0</span></div>
+              <div class="kv"><span>Min Android</span><span>12 (API 31)</span></div>
+              <div class="kv"><span>Protected capture</span><span class="ok">Supported</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="snackbar" data-role="snack" role="status" aria-live="polite">
+        <span class="snack-text" data-role="snack-text"></span>
+        <button type="button" class="snack-action" data-role="snack-action" hidden></button>
+      </div>
+
+      <div class="viewer" data-role="viewer" role="dialog" aria-modal="true" aria-label="Capture preview" hidden>
+        <header class="viewer-bar">
+          <button type="button" class="icon-btn" data-action="close-viewer" aria-label="Close capture">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+          <div class="viewer-title">
+            <strong data-role="viewer-title">Capture</strong>
+            <span data-role="viewer-time"></span>
+          </div>
+          <button type="button" class="icon-btn" data-action="delete-capture" aria-label="Delete capture">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg>
+          </button>
+        </header>
+        <div class="viewer-canvas"><div class="shot-full" data-role="viewer-shot"></div></div>
+        <footer class="viewer-actions">
+          <button type="button" class="btn btn-tonal" data-action="share">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"/></svg>Share
+          </button>
+          <button type="button" class="btn btn-outlined" data-action="delete-capture">Delete</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+(function () {
+  "use strict";
+
+  // Surface any runtime error on the page so the mockup never silently breaks.
+  window.addEventListener("error", function (event) {
+    var box = document.createElement("div");
+    box.className = "js-error";
+    box.textContent = "Mockup error: " + (event.error && event.error.stack ? event.error.stack : event.message);
+    document.querySelector(".page").prepend(box);
+  });
+
+  var WALLPAPERS = {
+    tidal: { hue: 195, name: "Tidal" },
+    ember: { hue: 42, name: "Ember" },
+    bloom: { hue: 345, name: "Bloom" },
+    moss: { hue: 135, name: "Moss" },
+    iris: { hue: 300, name: "Iris" }
+  };
+
+  var TOKENS = [
+    "bg", "surface", "surface-2", "surface-3", "text", "muted", "outline",
+    "primary", "on-primary", "primary-container", "on-primary-container",
+    "secondary-container", "on-secondary-container",
+    "error", "on-error", "error-container", "on-error-container",
+    "success", "inverse", "on-inverse"
+  ];
+
+  var state = {
+    scenario: "populated",
+    screen: "home",
+    watching: true,
+    wallpaper: "iris",
+    captures: [
+      { id: 1, variant: "bank", app: "Bank", time: "2 min ago" },
+      { id: 2, variant: "chat", app: "Messages", time: "18 min ago" },
+      { id: 3, variant: "map", app: "Maps", time: "1 hr ago" },
+      { id: 4, variant: "mail", app: "Inbox", time: "Yesterday" }
+    ],
+    nextId: 5
+  };
+
+  function oklch(l, c, h) {
+    return "oklch(" + l + " " + c + " " + h + ")";
+  }
+
+  // Material 3-like role mapping, generated from one seed hue.
+  function dynamicScheme(hue, tone) {
+    if (tone === "dark") {
+      return {
+        "bg": oklch(0.145, 0.010, hue),
+        "surface": oklch(0.175, 0.012, hue),
+        "surface-2": oklch(0.215, 0.016, hue),
+        "surface-3": oklch(0.265, 0.020, hue),
+        "text": oklch(0.93, 0.008, hue),
+        "muted": oklch(0.76, 0.020, hue),
+        "outline": oklch(0.38, 0.018, hue),
+        "primary": oklch(0.82, 0.100, hue),
+        "on-primary": oklch(0.22, 0.050, hue),
+        "primary-container": oklch(0.34, 0.080, hue),
+        "on-primary-container": oklch(0.90, 0.050, hue),
+        "secondary-container": oklch(0.28, 0.045, hue),
+        "on-secondary-container": oklch(0.88, 0.040, hue),
+        "error": oklch(0.80, 0.100, 25),
+        "on-error": oklch(0.20, 0.050, 25),
+        "error-container": oklch(0.36, 0.100, 25),
+        "on-error-container": oklch(0.92, 0.050, 25),
+        "success": oklch(0.80, 0.100, 145),
+        "inverse": oklch(0.90, 0.010, hue),
+        "on-inverse": oklch(0.20, 0.010, hue)
+      };
+    }
+    return {
+      "bg": oklch(0.975, 0.008, hue),
+      "surface": oklch(0.988, 0.006, hue),
+      "surface-2": oklch(0.940, 0.018, hue),
+      "surface-3": oklch(0.895, 0.024, hue),
+      "text": oklch(0.20, 0.012, hue),
+      "muted": oklch(0.40, 0.018, hue),
+      "outline": oklch(0.64, 0.018, hue),
+      "primary": oklch(0.45, 0.110, hue),
+      "on-primary": oklch(0.99, 0.004, hue),
+      "primary-container": oklch(0.90, 0.050, hue),
+      "on-primary-container": oklch(0.28, 0.080, hue),
+      "secondary-container": oklch(0.92, 0.035, hue),
+      "on-secondary-container": oklch(0.30, 0.040, hue),
+      "error": oklch(0.48, 0.180, 25),
+      "on-error": oklch(0.99, 0.005, 25),
+      "error-container": oklch(0.92, 0.050, 25),
+      "on-error-container": oklch(0.30, 0.100, 25),
+      "success": oklch(0.50, 0.120, 145),
+      "inverse": oklch(0.28, 0.012, hue),
+      "on-inverse": oklch(0.95, 0.005, hue)
+    };
+  }
+
+  function repeat(count, html) {
+    return new Array(count + 1).join(html);
+  }
+
+  function shotMarkup(variant) {
+    if (variant === "bank") {
+      return '<div class="shot shot-bank">' +
+        '<div class="sb-top"><i class="sb-brand"></i><i class="sb-menu"></i></div>' +
+        '<div class="sb-balance"><span>Total balance</span><strong>$24,580.12</strong></div>' +
+        '<div class="sb-cards"><i></i><i></i></div>' +
+        '<div class="sb-list">' + repeat(16, '<div class="sb-row"></div>') + '</div>' +
+      '</div>';
+    }
+    if (variant === "chat") {
+      var messages = [
+        "Can you send the statement?",
+        "Just sent it over.",
+        "Got it, thanks.",
+        "I redacted the account number.",
+        "Perfect.",
+        "Can we move the payment to Friday?",
+        "Friday works.",
+        "I'll confirm once it clears.",
+        "Thanks.",
+        "One more thing — the invoice?",
+        "Sending it now.",
+        "Received."
+      ];
+      return '<div class="shot shot-chat">' +
+        '<div class="sc-head"><i></i><b>Alex</b></div>' +
+        '<div class="sc-day">Today</div>' +
+        messages.map(function (text, index) {
+          return '<div class="bubble' + (index % 3 === 1 ? ' me' : '') + '">' + text + '</div>';
+        }).join('') +
+        '<div class="sc-input"></div>' +
+      '</div>';
+    }
+    if (variant === "map") {
+      return '<div class="shot shot-map">' +
+        '<div class="map-block a"></div><div class="map-block b"></div><div class="map-block c"></div>' +
+        '<div class="road a"></div><div class="road b"></div><div class="road c"></div><div class="road d"></div>' +
+        '<div class="map-pin"></div>' +
+        '<div class="map-sheet"><strong>24 min · 11 km</strong><span>Fastest route · light traffic</span></div>' +
+      '</div>';
+    }
+    return '<div class="shot shot-mail">' +
+      '<div class="sm-head"><b>Inbox</b><i></i></div>' +
+      repeat(16, '<div class="sm-row"><i class="av"></i><span class="ln"><b></b><b></b></span></div>') +
+    '</div>';
+  }
+
+  var units = Array.from(document.querySelectorAll(".phone-unit"));
+  var template = document.getElementById("phone-tpl");
+  var phones = [];
+
+  units.forEach(function (unit, index) {
+    var clone = template.content.firstElementChild.cloneNode(true);
+    unit.querySelector(".phone-slot").appendChild(clone);
+
+    clone.querySelectorAll('input[name="appearance"]').forEach(function (input) {
+      input.name = "appearance-" + index;
+    });
+    clone.querySelectorAll('input[name="storage"]').forEach(function (input) {
+      input.name = "storage-" + index;
+    });
+
+    var initial = index === 0 ? "light" : index === 1 ? "dark" : "you";
+    var initialTone = index === 1 ? "dark" : "light";
+    var p = {
+      index: index,
+      unit: unit,
+      screen: clone.querySelector(".screen"),
+      theme: initial,
+      tone: initialTone,
+      initialTone: initialTone,
+      viewerId: null,
+      lastThumb: null,
+      snackTimer: 0
+    };
+    phones.push(p);
+    bindPhone(p);
+  });
+
+  function q(p, selector) { return p.screen.querySelector(selector); }
+  function qa(p, selector) { return Array.from(p.screen.querySelectorAll(selector)); }
+
+  function bindPhone(p) {
+    q(p, ".view-home").addEventListener("click", function (event) {
+      var target = event.target.closest("[data-action]");
+      if (!target) return;
+      var action = target.getAttribute("data-action");
+      if (action === "open-settings") setScreen("settings", p);
+      if (action === "toggle-watch") {
+        state.watching = !state.watching;
+        renderAll();
+        snack(p, state.watching ? "Watching started" : "Watching stopped");
+      }
+      if (action === "capture-now" || action === "empty-cta") {
+        if (action === "empty-cta" && !state.watching) {
+          state.watching = true;
+          renderAll();
+          snack(p, "Watching started");
+        } else {
+          captureNow(p);
+        }
+      }
+    });
+
+    q(p, ".grid").addEventListener("click", function (event) {
+      var thumb = event.target.closest("[data-id]");
+      if (!thumb) return;
+      p.lastThumb = thumb;
+      openViewer(p, Number(thumb.getAttribute("data-id")));
+    });
+
+    q(p, ".view-settings").addEventListener("click", function (event) {
+      var action = event.target.closest("[data-action]");
+      if (!action) return;
+      var name = action.getAttribute("data-action");
+      if (name === "back") setScreen("home", p);
+      if (name === "toggle-shots") {
+        var next = action.getAttribute("aria-checked") !== "true";
+        action.setAttribute("aria-checked", String(next));
+        snack(p, next ? "Secure Snap can now be screenshotted" : "Screenshots of Secure Snap blocked");
+      }
+      if (name === "toggle-setup") {
+        var open = action.textContent.trim() === "Hide setup";
+        qa(p, '[data-role="setup-extra"]').forEach(function (row) { row.hidden = open; });
+        action.textContent = open ? "Review setup" : "Hide setup";
+      }
+    });
+
+    qa(p, 'input[name^="appearance"]').forEach(function (input) {
+      input.addEventListener("change", function () {
+        if (!input.checked) return;
+        p.theme = input.value;
+        if (p.theme === "system") p.tone = p.initialTone;
+        applyTheme(p);
+      });
+    });
+
+    qa(p, 'input[name^="storage"]').forEach(function (input) {
+      input.addEventListener("change", function () {
+        if (input.checked) {
+          snack(p, input.value === "gallery" ? "New captures go to Pictures/Screenshots" : "New captures stay in the app");
+        }
+      });
+    });
+
+    q(p, '[data-role="viewer"]').addEventListener("click", function (event) {
+      var action = event.target.closest("[data-action]");
+      if (!action) return;
+      var name = action.getAttribute("data-action");
+      if (name === "close-viewer") closeViewer(p);
+      if (name === "share") snack(p, "Share sheet opened");
+      if (name === "delete-capture") deleteCurrent(p);
+    });
+
+    q(p, '[data-role="viewer"]').addEventListener("keydown", function (event) {
+      if (event.key !== "Tab") return;
+      var focusable = qa(p, '[data-role="viewer"] button').filter(function (button) {
+        return button.offsetParent !== null;
+      });
+      if (focusable.length === 0) return;
+      var first = focusable[0];
+      var last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    p.screen.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !q(p, '[data-role="viewer"]').hidden) closeViewer(p);
+    });
+
+    applyTheme(p);
+  }
+
+  function showSettings(p, open, focus) {
+    q(p, ".view-home").hidden = open;
+    q(p, ".view-settings").hidden = !open;
+    q(p, open ? ".view-settings .scroll" : ".view-home .scroll").scrollTop = 0;
+    if (focus) {
+      var heading = q(p, open ? ".view-settings .appbar h3" : ".view-home .appbar h3");
+      heading.setAttribute("tabindex", "-1");
+      heading.focus();
+    }
+  }
+
+  function setScreen(name, focusPhone) {
+    state.screen = name;
+    phones.forEach(function (p) {
+      showSettings(p, name === "settings", p === focusPhone);
+    });
+    syncScreenButtons();
+  }
+
+  function syncScreenButtons() {
+    document.querySelectorAll("[data-screen-view]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-screen-view") === state.screen));
+    });
+  }
+
+  function applyTheme(p) {
+    var screen = p.screen;
+    var resolved = p.theme === "system" ? (p.initialTone === "dark" ? "dark" : "light") : p.theme;
+    if (resolved === "you") {
+      screen.dataset.theme = "you";
+      var scheme = dynamicScheme(WALLPAPERS[state.wallpaper].hue, p.tone);
+      TOKENS.forEach(function (token) {
+        screen.style.setProperty("--" + token, scheme[token]);
+      });
+    } else {
+      TOKENS.forEach(function (token) { screen.style.removeProperty("--" + token); });
+      screen.dataset.theme = resolved;
+    }
+    qa(p, 'input[name^="appearance"]').forEach(function (input) {
+      input.checked = input.value === p.theme;
+    });
+    var toneRow = p.unit.querySelector(".tone-row");
+    if (toneRow) toneRow.hidden = p.theme !== "you";
+    p.unit.querySelectorAll("[data-tone]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-tone") === p.tone));
+    });
+  }
+
+  function renderHome(p) {
+    var watching = state.watching;
+    q(p, '[data-role="hero-title"]').textContent = watching ? "Watching" : "Paused";
+    q(p, '[data-role="hero-sub"]').textContent = watching
+      ? "Protected captures are on"
+      : "Captures only run while watching";
+    var chip = q(p, '[data-role="chip"]');
+    chip.dataset.state = watching ? "active" : "paused";
+    q(p, '[data-role="chip-text"]').textContent = watching ? "Active" : "Paused";
+    q(p, '[data-action="toggle-watch"]').textContent = watching ? "Stop watching" : "Start watching";
+
+    q(p, '[data-role="failure"]').hidden = state.scenario !== "failure";
+
+    var grid = q(p, '[data-role="grid"]');
+    var empty = q(p, '[data-role="empty"]');
+    var showEmpty = state.scenario === "empty" || state.captures.length === 0;
+    empty.hidden = !showEmpty;
+    grid.hidden = showEmpty;
+    q(p, '[data-role="count"]').textContent = state.scenario === "empty" ? "0" : String(state.captures.length);
+
+    if (!showEmpty) {
+      grid.innerHTML = state.captures.map(function (item) {
+        return '<button type="button" class="thumb" data-id="' + item.id + '" aria-label="Open capture from ' + item.app + ', ' + item.time + '">' +
+          '<div class="thumb-shot">' + shotMarkup(item.variant) + '</div>' +
+          '<div class="thumb-foot"><span class="app">' + item.app + '</span><span class="time">' + item.time + '</span></div>' +
+        '</button>';
+      }).join("");
+    }
+
+    var emptyCta = q(p, '[data-action="empty-cta"]');
+    emptyCta.textContent = watching ? "Capture now" : "Start watching";
+    q(p, '[data-role="empty-copy"]').textContent = watching
+      ? "Take a screenshot on a protected app. Secure Snap will save it here."
+      : "Start watching, then take a screenshot on a protected app.";
+  }
+
+  function renderAll() {
+    phones.forEach(function (p) {
+      renderHome(p);
+      applyTheme(p);
+    });
+  }
+
+  function captureNow(p) {
+    if (state.scenario === "failure") {
+      snack(p, "Capture failed: Android 12–13 refuse secure layers");
+      return;
+    }
+    var variants = ["bank", "chat", "map", "mail"];
+    var apps = { bank: "Bank", chat: "Messages", map: "Maps", mail: "Inbox" };
+    var variant = variants[state.nextId % variants.length];
+    var item = { id: state.nextId++, variant: variant, app: apps[variant], time: "Just now" };
+    state.captures.unshift(item);
+    if (state.scenario === "empty") state.scenario = "populated";
+    renderAll();
+    syncScenarioButtons();
+    snack(p, "Saved to Pictures/Screenshots", "View", function () { openViewer(p, item.id); });
+  }
+
+  function snack(p, text, actionLabel, action) {
+    var bar = q(p, '[data-role="snack"]');
+    var textNode = q(p, '[data-role="snack-text"]');
+    var actionNode = q(p, '[data-role="snack-action"]');
+    textNode.textContent = text;
+    if (actionLabel) {
+      actionNode.hidden = false;
+      actionNode.textContent = actionLabel;
+      actionNode.onclick = action || null;
+    } else {
+      actionNode.hidden = true;
+      actionNode.onclick = null;
+    }
+    bar.classList.add("show");
+    clearTimeout(p.snackTimer);
+    p.snackTimer = setTimeout(function () { bar.classList.remove("show"); }, 3800);
+  }
+
+  function openViewer(p, id) {
+    var item = state.captures.find(function (capture) { return capture.id === id; });
+    if (!item) return;
+    p.viewerId = id;
+    q(p, '[data-role="viewer-title"]').textContent = item.app + " · capture";
+    q(p, '[data-role="viewer-time"]').textContent = item.time + " · PNG";
+    q(p, '[data-role="viewer-shot"]').innerHTML = shotMarkup(item.variant);
+    var viewer = q(p, '[data-role="viewer"]');
+    viewer.hidden = false;
+    q(p, ".view-home").inert = true;
+    q(p, ".view-settings").inert = true;
+    q(p, '[data-action="close-viewer"]').focus();
+  }
+
+  function closeViewer(p) {
+    q(p, '[data-role="viewer"]').hidden = true;
+    q(p, ".view-home").inert = false;
+    q(p, ".view-settings").inert = false;
+    if (p.lastThumb && document.contains(p.lastThumb)) p.lastThumb.focus();
+    p.viewerId = null;
+  }
+
+  function deleteCurrent(p) {
+    var id = p.viewerId;
+    if (id == null) return;
+    var index = state.captures.findIndex(function (capture) { return capture.id === id; });
+    if (index < 0) return;
+    var removed = state.captures.splice(index, 1)[0];
+    closeViewer(p);
+    renderAll();
+    snack(p, "Capture deleted", "Undo", function () {
+      state.captures.splice(index, 0, removed);
+      renderAll();
+    });
+  }
+
+  function setScenario(name) {
+    state.scenario = name;
+    renderAll();
+    syncScenarioButtons();
+  }
+
+  function syncScenarioButtons() {
+    document.querySelectorAll("[data-scenario]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-scenario") === state.scenario));
+    });
+  }
+
+  document.querySelectorAll("[data-scenario]").forEach(function (button) {
+    button.addEventListener("click", function () { setScenario(button.getAttribute("data-scenario")); });
+  });
+
+  document.querySelectorAll("[data-screen-view]").forEach(function (button) {
+    button.addEventListener("click", function () { setScreen(button.getAttribute("data-screen-view"), null); });
+  });
+
+  document.querySelectorAll("[data-wp]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      state.wallpaper = button.getAttribute("data-wp");
+      document.querySelectorAll("[data-wp]").forEach(function (other) {
+        other.setAttribute("aria-pressed", String(other === button));
+      });
+      phones.forEach(applyTheme);
+    });
+  });
+
+  document.querySelectorAll("[data-tone]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var p = phones[2];
+      p.tone = button.getAttribute("data-tone");
+      applyTheme(p);
+    });
+  });
+
+  renderAll();
+  syncScenarioButtons();
+  syncScreenButtons();
+  var hash = location.hash.toLowerCase();
+  if (hash.indexOf("settings") >= 0) setScreen("settings", null);
+  if (hash.indexOf("empty") >= 0) setScenario("empty");
+  if (hash.indexOf("failure") >= 0) setScenario("failure");
+  if (hash.indexOf("viewer") >= 0) openViewer(phones[0], state.captures[0].id);
+})();
+</script>
+</body>
+</html>

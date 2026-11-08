@@ -1,5 +1,189 @@
 <resources>
     <string name="app_name">Secure Snap</string>
+
+    <!-- Home -->
+    <string name="status_title">Status</string>
+    <string name="status_shizuku">Shizuku</string>
+    <string name="status_watcher">Watcher</string>
+    <string name="status_protected_capture">Protected capture</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_permission_needed">Permission needed</string>
+    <string name="status_not_running">Not running</string>
+    <string name="status_active">Active</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_waiting_chip">Waiting</string>
+    <string name="status_on">On</string>
+    <string name="watcher_title_active">Watching</string>
+    <string name="watcher_title_paused">Paused</string>
+    <string name="watcher_title_waiting">Waiting for Shizuku</string>
+    <string name="home_loop">Press your screenshot buttons in any protected app. The capture lands here.</string>
+    <string name="home_loop_paused">Turn on Watch for screenshots to start intercepting protected screens.</string>
+    <string name="watcher_switch_title">Watch for screenshots</string>
+    <string name="watcher_switch_on">Running in the background.</string>
+    <string name="watcher_switch_waiting">Waiting for Shizuku.</string>
+    <string name="watcher_switch_off">Off. Turn this on to capture.</string>
+    <string name="watcher_started">Watching started</string>
+    <string name="watcher_stopped">Watching stopped</string>
+    <string name="action_capture_now">Capture this screen</string>
+    <string name="capturing">Capturing…</string>
+    <string name="capture_hint_ready">Takes a protected screenshot of the screen you are on now.</string>
+    <string name="capture_hint_needs_shizuku">Start Shizuku first, then capture.</string>
+    <string name="capture_hint_needs_permission">Allow Secure Snap in Shizuku first.</string>
+    <string name="capture_hint_unsupported">Android 12–13 cannot capture protected screens.</string>
+    <string name="shizuku_detail">Shell access used for the capture.</string>
+    <string name="protected_detail_supported">Works on Android 14 and newer.</string>
+    <string name="protected_detail_unsupported">Not available on this Android version.</string>
+    <string name="capture_failed_title">Last capture failed</string>
+    <string name="compat_title">Protected capture is not available</string>
+    <string name="compat_body">Android 12–13 refuse secure layers even to root. Use Android 14+, or an LSPosed/Magisk module that removes FLAG_SECURE.</string>
+    <string name="action_how_to_fix">How to fix</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="status_waiting">Waiting for Shizuku</string>
+    <string name="status_off">Off</string>
+    <string name="value_android14_needed">Android 14+ needed</string>
+    <string name="android12_notice">This phone runs Android %1$s. Android 12-13 refuse secure layers even to root; use Android 14+ or an LSPosed/Magisk module that removes FLAG_SECURE.</string>
+    <string name="action_open_shizuku">Open Shizuku</string>
+    <string name="action_allow">Allow</string>
+    <string name="finish_setup_one">Finish setup (1 step left)</string>
+    <string name="finish_setup_many">Finish setup (%1$d steps left)</string>
+    <string name="action_start_watching">Start Watching</string>
+    <string name="action_stop_watching">Stop Watching</string>
+    <string name="hint_watching_off">You can also turn watching on from the Quick Settings tile or the home-screen widget.</string>
+    <string name="hint_watching_on">Take a screenshot normally. If the app blocks screenshots, Secure Snap captures it automatically.</string>
+    <string name="hint_watching_waiting">Watching starts by itself once Shizuku is running.</string>
+    <string name="recent_captures">Recent Captures</string>
+    <string name="recent_captures_detail">Screens captured while another app blocked screenshots.</string>
+    <string name="no_captures_title">No captures yet</string>
+    <string name="no_captures_body">Take a screenshot in a protected app. It will appear here.</string>
+    <string name="capture_protected_badge">Protected</string>
+    <string name="capture_content_description">Protected capture, %1$s</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+
+    <!-- Setup -->
+    <string name="setup_install_title">Install Shizuku</string>
+    <string name="setup_install_detail">Secure Snap uses Shizuku to capture protected screens.</string>
+    <string name="action_get_shizuku">Get Shizuku</string>
+    <string name="setup_start_title">Start Shizuku</string>
+    <string name="setup_start_detail">Open Shizuku and start it with Wireless debugging.</string>
+    <string name="setup_allow_title">Allow Secure Snap in Shizuku</string>
+    <string name="setup_allow_detail">Lets Secure Snap ask Shizuku to take the capture.</string>
+    <string name="setup_boot_title">Start Shizuku on boot</string>
+    <string name="setup_boot_detail">In Shizuku, turn on Start on boot so it comes back after a restart. Secure Snap cannot check this setting, so tap Done once it is on.</string>
+    <string name="action_done">Done</string>
+    <string name="setup_battery_title">Let Secure Snap run in the background</string>
+    <string name="setup_battery_detail">Stops the phone from closing the watcher to save battery.</string>
+    <string name="setup_battery_shizuku_title">Let Shizuku run in the background</string>
+    <string name="setup_battery_shizuku_detail">In Shizuku\'s app info, open Battery and allow background activity.</string>
+    <string name="action_open_app_info">Open app info</string>
+    <string name="setup_all_done">All done</string>
+    <string name="setup_progress">%1$d of %2$d done</string>
+    <string name="done_description">Done</string>
+
+    <!-- Settings -->
+    <string name="settings_setup">Setup</string>
+    <string name="settings_captures">Captures</string>
+    <string name="settings_captures_detail">Where new captures are saved. App-only files are not visible to gallery apps.</string>
+    <string name="storage_gallery">Gallery</string>
+    <string name="storage_gallery_detail">Pictures/Screenshots — visible to gallery and other apps</string>
+    <string name="storage_app">App only</string>
+    <string name="storage_app_detail">Private app storage — only Secure Snap can read them</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="allow_screenshots_title">Allow screenshots of Secure Snap</string>
+    <string name="allow_screenshots_detail">When off, Secure Snap and its capture list are hidden from screenshots, screen recording and the recents preview.</string>
+    <string name="settings_how_it_works">How it works</string>
+    <string name="settings_triggers">Triggers</string>
+    <string name="settings_about">About</string>
+    <string name="how_it_works_1">1. Start Shizuku (needs Wireless debugging in Developer options)</string>
+    <string name="how_it_works_2">2. Grant Secure Snap permission in this app</string>
+    <string name="how_it_works_3">3. Turn on Watch for screenshots</string>
+    <string name="how_it_works_4">4. Use your phone normally, take screenshots with your regular buttons</string>
+    <string name="how_it_works_5">5. When a protected app is detected, Secure Snap captures it automatically</string>
+    <string name="help_title">How it works</string>
+    <string name="help_step_1">1. Start Shizuku and allow Secure Snap.</string>
+    <string name="help_step_2">2. Turn on Watch for screenshots.</string>
+    <string name="help_step_3">3. Press your normal screenshot buttons in a protected app. The capture lands here.</string>
+    <string name="help_close">Got it</string>
+    <string name="triggers_detail">The watcher detects your normal screenshot action (power + volume down, three-finger swipe, etc.) and checks if the foreground app blocks screenshots. Only then does it capture.</string>
+    <string name="about_version">Version</string>
+    <string name="about_min_android">Min Android</string>
+    <string name="about_min_android_value">12 (API 31)</string>
+    <string name="about_supported">Supported</string>
+    <string name="about_android12_note">Android 12-13 refuse secure layers for every non-system uid, including root. Use Android 14+, or an LSPosed/Magisk module that removes FLAG_SECURE.</string>
+
+    <!-- Theme -->
+    <string name="theme_system">System default</string>
+    <string name="theme_system_detail">Light or dark, following your phone\'s setting</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_light_detail">Always light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_dark_detail">Always dark</string>
+    <string name="theme_you">Material You</string>
+    <string name="theme_you_detail">Colours from your wallpaper, light or dark following your phone</string>
+
+    <!-- Capture -->
+    <string name="shizuku_not_running">Shizuku is not running. Start it first.</string>
+    <string name="shizuku_permission_missing">Shizuku permission not granted. Open Secure Snap and grant it.</string>
+    <string name="saved_to">Saved %1$s to %2$s</string>
+    <string name="screenshot_failed">Screenshot failed: %1$s</string>
+    <string name="location_gallery">Pictures/Screenshots</string>
+    <string name="location_app">Secure Snap storage</string>
+    <string name="error_create_file">Could not create the image file</string>
+    <string name="error_open_file">Could not open the image file</string>
+    <string name="error_empty_capture">The capture came back empty</string>
+    <string name="error_secure_refused">The system refused to capture this screen. Android 12-13 allow secure layers only for system apps; use Android 14+ or an LSPosed/Magisk module that removes FLAG_SECURE.</string>
+    <string name="error_capture_timeout">The system did not answer the capture request. The screen may be locked or off.</string>
+
+    <!-- Notifications -->
+    <string name="channel_result">Screenshot taken</string>
+    <string name="channel_failure">Screenshot failures</string>
+    <string name="channel_watcher">Screenshot watcher</string>
+    <string name="notification_taken_title">Screenshot taken</string>
+    <string name="notification_taken_text">Saved to %1$s. Tap to view.</string>
+    <string name="notification_failed_title">Screenshot failed</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="screenshot_deleted">Screenshot deleted</string>
+    <string name="screenshot_delete_failed">Could not delete the screenshot</string>
+    <string name="watcher_active_title">Secure Snap is watching</string>
+    <string name="watcher_active_text">Take a screenshot normally — protected screens are captured automatically</string>
+    <string name="watcher_permission_title">Shizuku permission needed</string>
+    <string name="watcher_permission_text">Tap to open Secure Snap and allow it</string>
+    <string name="watcher_waiting_title">Waiting for Shizuku</string>
+    <string name="watcher_waiting_text">Tap to open Shizuku. Watching resumes once it is running</string>
+    <string name="watcher_starting_title">Secure Snap is starting</string>
+    <string name="watcher_starting_text">Connecting to Shizuku…</string>
+    <string name="action_turn_off">Turn off</string>
+
+    <!-- Viewer -->
+    <string name="viewer_title">Capture</string>
+    <string name="viewer_page">%1$d of %2$d</string>
+    <string name="viewer_metadata">%1$s · %2$s</string>
+    <string name="viewer_delete_title">Delete this capture?</string>
+    <string name="viewer_delete_body">This removes the file from %1$s. It cannot be undone.</string>
+    <string name="viewer_delete_confirm">Delete</string>
+    <string name="viewer_cancel">Cancel</string>
+    <string name="viewer_share">Share</string>
+    <string name="viewer_open">Open</string>
+    <string name="select">Select</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="cancel">Cancel</string>
+    <string name="save_to_gallery">Save to gallery</string>
+    <string name="delete_selected">Delete</string>
+    <string name="delete_selected_title">Delete %1$d captures?</string>
+    <string name="delete_selected_body">This removes the selected captures. It cannot be undone.</string>
+    <string name="moved_to_gallery">Moved %1$d captures to Pictures/Screenshots</string>
+    <string name="move_failed">Could not move the captures to the gallery</string>
+    <string name="deleted_captures">Deleted %1$d captures</string>
+
+    <!-- Tiles / widget -->
     <string name="widget_description">Turn the screenshot watcher on or off</string>
+    <string name="widget_label">Secure Snap watcher</string>
     <string name="tile_watcher">Snap watcher</string>
+    <string name="tile_watching">Watching</string>
+    <string name="tile_waiting">Waiting for Shizuku</string>
+    <string name="widget_content_description">Secure Snap watcher: %1$s. Tap to turn %2$s.</string>
+    <string name="widget_turn_on">on</string>
+    <string name="widget_turn_off">off</string>
 </resources>
