@@ -1496,10 +1496,49 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                Spacer(Modifier.height(4.dp))
+                AboutLink(R.string.about_more_apps, R.string.about_more_apps_value, R.string.about_more_apps_url)
+                AboutLink(R.string.about_source, R.string.about_source_value, R.string.about_source_url)
+                Text(
+                    stringResource(R.string.about_responsible_title),
+                    modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(stringResource(R.string.about_responsible_text), fontSize = 14.sp)
             }
 
             Spacer(Modifier.height(20.dp))
         }
+    }
+}
+
+/** An About row that opens a web page in the browser; the app itself has no internet permission. */
+@Composable
+private fun AboutLink(label: Int, value: Int, url: Int) {
+    val context = LocalContext.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) {
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(context.getString(url)))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }.onFailure {
+                    android.widget.Toast.makeText(context, R.string.about_no_browser, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f), fontSize = 14.sp)
+        Text(
+            stringResource(value),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

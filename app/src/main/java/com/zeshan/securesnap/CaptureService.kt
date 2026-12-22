@@ -531,9 +531,10 @@ class CaptureService : ICaptureService.Stub() {
         val focusOutput = runDumpsys("dumpsys", "window") ?: return false
         val focusedWindow = Regex("mCurrentFocus=Window\\{\\S+ \\S+ ([^/}\\s]+)")
             .find(focusOutput)?.groupValues?.get(1) ?: return false
-        // Stock Android gives its screenshot preview (ScreenshotUI, ScreenshotAnimation) focus for some
-        // seconds; the app the user is capturing is then the focused app underneath it.
-        val focusedPackage = if (focusedWindow.startsWith("Screenshot")) {
+        // The screenshot preview takes focus for some seconds (stock Android: ScreenshotUI,
+        // ScreenshotAnimation; Samsung: SmartCapture). The app the user is capturing is then the focused
+        // app underneath it.
+        val focusedPackage = if (focusedWindow.startsWith("Screenshot") || focusedWindow == "SmartCapture") {
             Regex("mFocusedApp=ActivityRecord\\{\\S+ \\S+ ([^/}\\s]+)")
                 .find(focusOutput)?.groupValues?.get(1) ?: return false
         } else {
@@ -546,7 +547,7 @@ class CaptureService : ICaptureService.Stub() {
         return blocks.any { block ->
             val packageName = Regex("(?m)\\bpackage=([^\\s]+)").find(block)?.groupValues?.get(1)
             val flags = Regex("(?m)^\\s*fl=([^\\n]*)").find(block)?.groupValues?.get(1) ?: return@any false
-            packageName == focusedPackage && Regex("(^|\\s)SECURE(\\s|$)").containsMatchIn(flags)
+            packageName == focusedPackage && hasSecureFlag(flags)
         }
     }
 
@@ -617,12 +618,21 @@ class CaptureService : ICaptureService.Stub() {
                             line.contains("ImeScreenshot", true) ||
                             // ColorOS logs this on every switch between the home screen and an app.
                             line.contains("WallpaperController", true) ||
+                            // Samsung logs this for internal window snapshots, not for the user's screenshot.
+                            line.contains("takeScreenshotToTargetWindow") ||
                             line.contains(".screenshot", true)
                         ) continue
                         // -e filters most lines, but re-check so headers or unrelated lines never trigger.
                         if (matcher != null && !matcher.containsMatchIn(line)) continue
                         // -v uid format: <date> <time> <uid|name> <pid> <tid> <prio> <tag>: <message>
                         val uid = line.trim().split(Regex("\\s+")).getOrNull(2) ?: "?"
+                        // Not a screenshot event: the phone's own screenshot was refused (DRM video).
+                        if (line.contains(CAPTURE_REFUSED)) {
+                            synchronized(out) {
+                                try { out.write("SNAP_REFUSED $uid\n".toByteArray()); out.flush() } catch (_: Exception) {}
+                            }
+                            continue
+                        }
                         android.util.Log.i("SecureSnap", "log trigger: " + line.trim().take(240))
                         trigger("log", uid)
                     }
@@ -684,8 +694,21 @@ class CaptureService : ICaptureService.Stub() {
     }
 
     companion object {
+        /**
+         * Reads the "fl=" value of a dumpsys window block. Most phones print flag names; Samsung (One UI 9)
+         * prints one hex number instead, where FLAG_SECURE is a bit.
+         */
+        fun hasSecureFlag(flags: String): Boolean {
+            if (Regex("(^|\\s)SECURE(\\s|$)").containsMatchIn(flags)) return true
+            val number = flags.trim().removePrefix("0x").substringBefore(' ').toLongOrNull(16) ?: return false
+            return number and android.view.WindowManager.LayoutParams.FLAG_SECURE.toLong() != 0L
+        }
+
         /** Bump whenever this file changes; Shizuku keeps the old helper across app updates otherwise. */
-        const val HELPER_VERSION = 17
+        const val HELPER_VERSION = 19
+
+        /** Android logs this when a screenshot tool gets no picture; the watcher's pattern includes it. */
+        const val CAPTURE_REFUSED = "Failed to generate screen capture"
 
         private const val INTERNAL_CLASS = "android.window.ScreenCaptureInternal"
         private const val PARAMS_CLASS = "android.window.ScreenCapture\$ScreenCaptureParams"

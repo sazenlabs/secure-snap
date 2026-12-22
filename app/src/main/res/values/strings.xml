@@ -101,6 +101,15 @@
     <string name="help_step_3">3. Press your normal screenshot buttons in a protected app. The capture lands here.</string>
     <string name="help_close">Got it</string>
     <string name="triggers_detail">The watcher detects your normal screenshot action (power + volume down, three-finger swipe, etc.) and checks if the foreground app blocks screenshots. Only then does it capture.</string>
+    <string name="about_more_apps">More apps</string>
+    <string name="about_more_apps_value">Sazen Labs</string>
+    <string name="about_more_apps_url" translatable="false">https://sazen.net/labs/</string>
+    <string name="about_source">Source code and feedback</string>
+    <string name="about_source_value">GitHub</string>
+    <string name="about_source_url" translatable="false">https://github.com/sazenlabs/secure-snap</string>
+    <string name="about_no_browser">No browser found to open this link</string>
+    <string name="about_responsible_title">Use responsibly</string>
+    <string name="about_responsible_text">Secure Snap is for saving your own information, such as your own accounts, tickets and records. Apps block screenshots for a reason, so respect other people\'s privacy, the terms of the apps you use, and the law where you live. You are responsible for what you capture. The app comes with no warranty.</string>
     <string name="about_version">Version</string>
     <string name="about_min_android">Minimum Android</string>
     <string name="about_min_android_value">12</string>
@@ -124,6 +133,7 @@
     <string name="error_open_file">Could not open the image file</string>
     <string name="error_empty_capture">The capture came back empty</string>
     <string name="error_secure_refused">The system refused to capture this screen. Android 12-13 allow secure layers only for system apps; use Android 14+ or an LSPosed/Magisk module that removes FLAG_SECURE.</string>
+    <string name="error_protected_video">This video is protected by the app and can\'t be captured.</string>
     <string name="error_capture_timeout">The system did not answer the capture request. The screen may be locked or off.</string>
 
     <!-- Notifications -->

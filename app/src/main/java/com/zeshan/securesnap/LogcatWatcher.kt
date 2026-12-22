@@ -11,6 +11,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,7 @@ class LogcatWatcher : Service() {
     private var watchJob: Job? = null
     private var listening = false
     @Volatile private var capturing = false
+    @Volatile private var lastRefusedAt = 0L
 
     private val binderReceived = Shizuku.OnBinderReceivedListener { scope.launch { refresh() } }
     private val binderDead = Shizuku.OnBinderDeadListener { scope.launch { refresh() } }
@@ -103,6 +105,16 @@ class LogcatWatcher : Service() {
                     withContext(Dispatchers.IO) {
                         ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().useLines { lines ->
                             for (line in lines) {
+                                if (line.startsWith("SNAP_REFUSED")) {
+                                    // Our own helper logs the same line as shell when its capture fails.
+                                    // No system-app check: package visibility hides com.oplus.screenshot from
+                                    // us, and a forged line could at worst show a harmless notice.
+                                    val uid = line.trim().split(Regex("\\s+")).getOrNull(1)
+                                    if (uid != "shell" && uid != "2000") {
+                                        lastRefusedAt = SystemClock.elapsedRealtime()
+                                    }
+                                    continue
+                                }
                                 if (line.startsWith("SNAP_TRIGGER")) {
                                     val parts = line.trim().split(Regex("\\s+"))
                                     val source = parts.getOrNull(1) ?: "log"
@@ -136,10 +148,18 @@ class LogcatWatcher : Service() {
     private suspend fun onScreenshotDetected(svc: ICaptureService) {
         if (capturing) return
         capturing = true
+        val detectedAt = SystemClock.elapsedRealtime()
         try {
             val secure = withContext(Dispatchers.IO) { runCatching { svc.isTopWindowSecure }.getOrDefault(false) }
             if (!secure) {
                 Log.i(TAG, "Top window is not secure, skipping")
+                // DRM video is protected without FLAG_SECURE, so the phone's own screenshot fails and
+                // the user would see nothing at all. Explain it, only if that refusal was just logged.
+                delay(REFUSAL_WAIT_MS)
+                if (lastRefusedAt >= detectedAt - REFUSAL_WAIT_MS) {
+                    Log.i(TAG, "The phone's own screenshot was refused, probably protected video")
+                    SnapNotifier.show(applicationContext, SnapClient.SnapResult(getString(R.string.error_protected_video)))
+                }
                 return
             }
             delay(300)
@@ -222,10 +242,13 @@ class LogcatWatcher : Service() {
         )
         // Extended regex for logcat -e, matched on every tag. Each part must record a screenshot being taken;
         // never match the bare word "screenshot", because every brand also logs it for other reasons.
-        // Stock Android 14-17: "Processing screenshot data", once per screenshot. OPPO: takeScreenshot,
-        // start screenshot, SCREEN_SHOT. Xiaomi: takeScreenshot. The helper also reports the
+        // Stock Android and Samsung 14-17: "Processing screenshot data", once per screenshot. OPPO:
+        // takeScreenshot, "start screenshot: #<id>", SCREEN_SHOT (keep the ": #", Samsung logs
+        // "ColorFade start screenshot" when the screen turns off). Xiaomi: takeScreenshot. The helper also reports the
         // power + volume-down key combo, so brands that log none of these still work with the buttons.
-        private const val TRIGGER = "Processing screenshot data|takeScreenshot|start screenshot|SCREEN_SHOT"
+        private const val TRIGGER =
+            "Processing screenshot data|takeScreenshot|start screenshot: #|SCREEN_SHOT|" + CaptureService.CAPTURE_REFUSED
+        private const val REFUSAL_WAIT_MS = 600L
         private const val ACTION_STOP = "com.zeshan.securesnap.STOP_WATCHER"
         private const val CHANNEL_ID = "watcher"
         private const val NOTIFICATION_ID = 2

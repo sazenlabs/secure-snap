@@ -3,14 +3,17 @@
 Read this file first. It is the only handover. Do not create other handover files.
 **After every task, add an entry to the History log at the bottom** (date, what changed, what was tested on a real phone, what is left).
 
-## Current state (2026-12-22)
+## Current state (2026-12-23)
 
-- v0.1.1 (versionCode 5, helper v17) is public at sazenlabs/secure-snap and is the same build as on the OPPO, with the watcher left on. It fixes the stock Android false trigger and ignored fast presses.
-- No open bugs known.
+- **v0.1.2 (versionCode 7, helper v19) is public** at sazenlabs/secure-snap and is the same file as on the OPPO. v0.1.1 (versionCode 5) stays available as an older release.
+- **Samsung:** normal screenshots of protected apps should now trigger (One UI prints window flags as a hex number). Checked on real One UI 6.1, 7 and 9 for ordinary screens only; **not confirmed with a protected app on a Samsung**.
 
 ## Next steps
 
-1. Ask the owner to try hand-pressed screenshots; Samsung, Xiaomi and Pixel hardware are untested with the new rule.
+1. Get the Samsung tester's result for v0.1.2: buttons, palm swipe and the quick panel button in a protected app.
+2. **Version rule from the owner: raise versionCode only after a version is published on GitHub, not for each test build.** The next build is versionCode 8. `HELPER_VERSION` is separate and goes up whenever `CaptureService.kt` changes.
+3. The repo has no licence; suggested to the owner (MIT or GPL), not decided.
+4. Ask the owner to delete `E:/AndroidAvd-snaptest` again (the safety check blocks us).
 
 ## What the app is
 
@@ -57,7 +60,7 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
      Android 12-13 can capture normal screens but is **refused outright on protected ones** (there is no system-server proxy for the request, so SurfaceFlinger sees the shell uid): `W/SurfaceFlinger: FB is protected: PERMISSION_DENIED`. See Known issues and the 2026-11-03 (later) history entry.
    - `watchLogcat(pattern)`: starts `logcat -v uid -T <now> -e <pattern>` and returns a pipe. Kills older logcat processes first (they survive app kills).
    - `stopLogcat()`, `isTopWindowSecure()` (`dumpsys window` finds mCurrentFocus, `dumpsys window windows` checks `fl=` for SECURE).
-2. **Trigger** (helper reports `SNAP_TRIGGER log <uid>` or `SNAP_TRIGGER keys`, 1.5 s cooldown): (a) any logcat line, any tag, matching `Processing screenshot data|takeScreenshot|start screenshot|SCREEN_SHOT` (stock Android 14-17 log the first, OPPO the other three, Xiaomi `takeScreenshot`; others unverified). Each part must record a screenshot being taken, never the bare word; lines mentioning securesnap/shizuku are ignored, and log lines are only trusted when the emitter is uid <= 1003 or a system app (vendor screenshot services are system apps) — `logcat -v uid` supplies the uid; (b) `getevent -l` sees power + volume down within 700 ms, on any brand. False triggers are **not** harmless: `isTopWindowSecure()` only filters out normal screens, so one on a protected screen saves an unwanted capture.
+2. **Trigger** (helper reports `SNAP_TRIGGER log <uid>` or `SNAP_TRIGGER keys`, 1.5 s cooldown): (a) any logcat line, any tag, matching `Processing screenshot data|takeScreenshot|start screenshot: #|SCREEN_SHOT` (stock Android and Samsung 14-17 log the first, OPPO the other three, Xiaomi `takeScreenshot`; others unverified). Each part must record a screenshot being taken, never the bare word; lines mentioning securesnap/shizuku are ignored, and log lines are only trusted when the emitter is uid <= 1003 or a system app (vendor screenshot services are system apps) — `logcat -v uid` supplies the uid; (b) `getevent -l` sees power + volume down within 700 ms, on any brand. False triggers are **not** harmless: `isTopWindowSecure()` only filters out normal screens, so one on a protected screen saves an unwanted capture.
 3. **`LogcatWatcher`** (foreground service): reads that line, checks `isTopWindowSecure()`, and only then calls `SnapClient.snap()`. Normal (non-secure) screenshots are ignored.
 4. **`SnapClient`**: Shizuku status, one shared helper connection, saves to Pictures/Screenshots or to app-private `files/captures` depending on Settings > Captures, and shows a result notification from `SnapNotifier`.
 5. Apps can only read their own logcat, so logs are read inside the shell helper and only the screenshot event reaches the app. Never give the app READ_LOGS.
@@ -96,7 +99,7 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - **Not yet tested**: the 2026-11-07 UI pass (Watcher card, failure/compatibility card, in-app viewer) has been compiled but not run on a device; also a real hardware-button screenshot on a protected app with the current build (simulated `input keyevent 120` does not write the trigger line, but does fire the new key-combo trigger via `getevent`); the home-screen widget; a real reboot (auto-resume and Shizuku start on boot); a Shizuku fork or Sui; the OPPO after the 2026-11-03 trigger changes; the physical power+volume-down combo on any device.
 - **Android 13 and older cannot capture protected screens** (verified 2026-11-03 on the POCO and 2026-11-07 on a stock API 33 emulator). SurfaceFlinger refuses to put a visible secure layer into a screenshot unless the *calling* uid is 1000/1003 or holds `android.permission.CAPTURE_BLACKOUT_CONTENT` (protectionLevel `signature`, declared by `android`). The shell user that Shizuku runs as (uid 2000) and the app itself can never hold it. **Root (uid 0) is not on that allowlist either** (checked in AOSP 12/13 `SurfaceFlinger.cpp`), and Android 12-13 expose no `IWindowManager.captureDisplay` proxy (checked `IWindowManager.aidl` in 12.0, 12.1, 13.0 and 13 QPR). Android 14+ works only because the capture is routed through `WindowManagerService.captureDisplay`, which system_server (uid 1000) executes. The only ways on 12-13 are an OS-level module that removes FLAG_SECURE (LSPosed/Magisk) or Android 14+. The app now says this in Settings and in the capture error.
 - `SnapTileService` (one-shot screenshot tile) is an older feature that still exists; `OverlayService` and the `SYSTEM_ALERT_WINDOW` permission were removed on 2026-11-07.
-- Version is 0.1.1 (versionCode 5). Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
+- Version is 0.1.2 (versionCode 7). Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
 - **Android 17 (API 37) is supported** (fixed 2026-11-07). The release renamed the capture API: `CaptureService` now builds `ScreenCaptureParams` (secure/protected policies both CAPTURE, `CAPTURE_MODE_NONE`) and calls `IWindowManager.screenCapture(params, IScreenCaptureCallback)` through the `ServiceManager` binder, with a `Proxy` implementing the callback interface and a real `Binder` behind it. The result is decoded as `ScreenCaptureResult` and converted with `Bitmap.wrapHardwareBuffer`. The 14-16 `CaptureArgs`/`captureDisplay` path is unchanged. Verified on API 37 (98.8% of the capture matched the secure target) and re-verified on API 34. Helper version was 14 then; see `HELPER_VERSION` for the current one.
 - The old `ic_snap` drawable is still used by the one-shot tile and the screenshot notification.
 
@@ -288,3 +291,40 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - Written for the owner: `E:/Secure Snap/Website brief.md` (for another agent) and `E:/Secure Snap/Reddit post.md`. Not published or posted by us. The website address is a blank for the owner to fill in.
 - README corrected: the 4-second limit is gone, and Android 17 is tested on the OPPO.
 - The repo has no licence file, so both texts say "source on GitHub", not "open source".
+
+### 2026-12-23 (first Samsung report, not fixed)
+- Tester report, Galaxy S26 Ultra, One UI 9.0, Android 17, app Signal: Capture in 5 seconds and the one-shot Quick Settings tile work, so capture itself works on Samsung. The normal screenshot did not trigger. Not known: buttons or palm swipe, whether the home screen said Watching is on, app build.
+- Likely cause (unconfirmed): One UI writes none of the lines in `LogcatWatcher.TRIGGER`; versionCode 5 also dropped the broad pattern that included SmartCapture. If the buttons were used, the `getevent` key trigger failed there too. No Samsung log lines were found online. **Do not guess a pattern; get a log from a Samsung phone.**
+- Hulu during playback: `Bitmap is not compatible with protected buffers`. We ask for protected content, so DRM video comes back in a buffer the CPU may not read. Expected limit, not to be worked around; the message could be clearer.
+
+### 2026-12-23 (Samsung cause found and fixed, helper v18, not released)
+- Used a real Galaxy S26+ (Android 17, One UI 9.0) in Samsung Remote Test Lab (free, 1 credit). **Cause: One UI prints window flags in `dumpsys window windows` as one hex number (`fl=81910100`), not names, so `isTopWindowSecure()` never found `SECURE`.** This also blocks the power + volume-down trigger, which uses the same check. The timer and tile skip the check, so they worked.
+- The trigger line was never the problem: One UI also logs `Processing screenshot data`, once per screenshot. The entry above guessed wrong.
+- Fixed: `hasSecureFlag()` reads names or a hex number (`FLAG_SECURE` = 0x2000). Also ignore `takeScreenshotToTargetWindow` (Samsung internal snapshots, about 90 lines a second in the lab), and treat the `SmartCapture` window like the stock screenshot preview.
+- **Not confirmed on a Samsung**: the lab blocks FLAG_SECURE windows and ends the adb connection, so the fix cannot be tested there. **Do not open protected screens (including Secure Snap itself) in the lab.** The hex value of a protected window was not seen; 0x2000 is the documented constant. Needs the tester.
+- Filtered recording: `E:/Secure Snap/_trigger-test/rec-s26plus-oneui9.log`. The lab connects through `rdb.exe` from Samsung (unsigned Node.js program, run once with the owner's OK).
+- **The Samsung number differs per window, and that is fine** (owner asked). It is a sum of on/off flags, so the code never compares the whole number; it tests only the `FLAG_SECURE` bit (0x2000), a public Android constant that apps are compiled against. The same logic, copied to Python, read that bit correctly in 100,000 random numbers. What would still break it: a vendor printing the flags in some third format, for example decimal; the check then answers "not protected" and the normal screenshot is skipped.
+- Android 17 emulator with helper v18: 1 gave 1, 0 more in 36 s, 3 opens gave 0, 2 fast gave 2.
+- **More lab phones, ordinary screens only:** Galaxy S23 (Android 15, One UI 7.0) and S24 (Android 14, One UI 6.1) also print hex window flags and log `Processing screenshot data` once per screenshot. So the bug affects Samsung in general. Android 16 / One UI 8 was not checked.
+- **New false trigger found and fixed:** the S24 logs `ColorFade: ColorFade start screenshot.` (uid 1000) when the screen turns off, which matched `start screenshot`. The pattern is now `start screenshot: #`, which still matches the OPPO lines. Built after the emulator test, so that change itself is only checked against recorded lines.
+- **Ways of taking a screenshot:** only the software screenshot key was tested on Samsung. Injected power + volume down is refused there (`Screenshot by the key combination is not triggered, time=0`). Palm swipe and the quick panel button were not tested.
+- **Lab limits:** the adb connection dropped on a command containing `wm dismiss-keyguard`, probably blocked; do not use it. Each phone costs at least 1 credit. `_trigger-test/lab.sh <name>` runs the ordinary-screen check. In Brave, `window.open` without its size argument opens the phone as a tab in the Claude group.
+- Built versionCode 6 with all fixes above, signed with the release key. The owner wants the OPPO tested before the Samsung tester gets it.
+- **OPPO, versionCode 6, over Wi-Fi adb (Android 17):** 1 screenshot gave 1, 0 more in 18 s, 3 opens gave 0, 3 presses about 2 s apart gave 3, a home-screen screenshot gave 0. Screen off and on from the home screen gave 0 (not tried with a protected app in front). Test images deleted. Shizuku was stopped and the switch was off when we connected; we started Shizuku with the pushed starter and turned the switch on, and left both on.
+- **By hand on the OPPO (owner, a private browser tab, versionCode 6): 6 of 6 captured**, 3 with the three-finger swipe and 3 with the buttons (`Source=ThreeFingers`, `Source=KeyPress`), 4-7 s apart. First hand-pressed confirmation.
+- **A streaming app, 4 presses: all skipped as not secure, which is correct.** Its window does not carry FLAG_SECURE. ColorOS log: presses 1 and 2 (menus) were saved as normal screenshots; at least the first is now in the phone trash. Presses 3 and 4 were in `PlayerActivity` and ColorOS itself was refused (`Failed to generate screen capture. Error code: -12`), most likely the DRM video. Out of scope. Note: the player window did not count as secure, so our app stays silent there.
+
+### 2026-12-23 (message for protected video, not fully tested)
+- Owner approved. `error_protected_video` ("This video is protected by the app and can't be captured.") now replaces the raw "Bitmap is not compatible with protected buffers" error, and is also shown when the phone's own screenshot is refused on a screen without FLAG_SECURE (streaming player).
+- How: the watcher pattern includes Android's `Failed to generate screen capture`; the helper reports it as `SNAP_REFUSED <uid>`, never as a trigger. `LogcatWatcher` shows the notice only if that arrives within 0.6 s of a screenshot and the window is not secure. Lines from shell are ignored, because our own helper logs the same text.
+- No copyright wording on purpose: the app cannot know copyright, only that the picture is protected.
+- Test on the OPPO is void: the owner was using the phone, and turned the switch off by hand (tap logged 0.07 s before the service stopped). Neither notice has been seen working yet. The refusal line is only known from the OPPO; Samsung and stock are unchecked.
+- Second run on the OPPO, phone free, switch on: 1 shot gave 1, 2 opens gave 0, 3 fast gave 3, home-screen shot gave 0, and no false notice. Test captures deleted.
+- **Correction:** error -12 is what ColorOS gets for any refused screenshot, including ordinary FLAG_SECURE screens (seen on Secure Snap's own window). It is not a sign of DRM or of memory. The notice still fits: it means the phone refused the picture on a screen that is not marked secure.
+- **Bug found by hand in a streaming player (6 presses, no notice), fixed:** `SNAP_REFUSED` was dropped because `isTrustedLogUid()` could not see `com.oplus.screenshot` (uid 10168): our `<queries>` only covers apps with a launcher icon. Refusals now skip that check; shell is still ignored. Triggers keep it, and work because uid 1000 logs one first. Same versionCode 7, helper v19 unchanged, reinstalled on the OPPO; the notice is still to be confirmed.
+- **Confirmed on the OPPO by the owner's retry:** the notice was posted in a streaming player, 3 times out of 3. The Hulu-type error text has not been triggered on any phone since the change.
+
+### 2026-12-23 (v0.1.2 published)
+- Owner chose a new number instead of replacing 0.1.1 again. Settings > About gained "More apps" (sazen.net/labs), "Source code and feedback" (GitHub) and a "Use responsibly" text; the same text is in the README. Links open in the browser; still no internet permission.
+- The exact release file was tested. Android 17 emulator: 1 gave 1, 0 more in 36 s, 3 opens gave 0, 2 fast gave 2, no false notice, both links open. OPPO: 1 gave 1; the full OPPO test passed on the build just before the About text and links.
+- The owner's private app names were left out of this public log on purpose; keep it that way.

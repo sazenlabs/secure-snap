@@ -179,6 +179,9 @@ object SnapClient {
             val message = when {
                 detail.contains("SurfaceFlinger allows secure layers only") ->
                     context.getString(R.string.error_secure_refused)
+                // DRM video comes back in a buffer that only the display hardware may read.
+                detail.contains("protected buffers") ->
+                    context.getString(R.string.error_protected_video)
                 detail.contains("did not answer the capture request") ->
                     context.getString(R.string.error_capture_timeout)
                 else -> context.getString(R.string.screenshot_failed, detail)

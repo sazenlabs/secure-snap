@@ -115,7 +115,13 @@ AGENTS.md                    Detailed engineering handover and history
 - Shizuku must be running; developer options and Wireless debugging must stay available.
 - OEM screenshot implementations and log formats vary. The power + volume-down key fallback covers devices whose logs are not usable.
 - Screenshots taken less than about 1.5 seconds apart may be saved as one capture.
+- Video that an app protects (Netflix, Hulu and similar) can't be captured. The app says so instead of failing silently where the phone reports the refusal.
+- Samsung (One UI 6.1 to 9): automatic capture was fixed in 0.1.2, but is not yet confirmed with a protected app on a Samsung phone.
 - The app is not distributed on Google Play.
+
+## Use responsibly
+
+Secure Snap is for saving your own information, such as your own accounts, tickets and records. Apps block screenshots for a reason, so respect other people's privacy, the terms of the apps you use, and the law where you live. You are responsible for what you capture. The app comes with no warranty.
 
 ## Credits
 
