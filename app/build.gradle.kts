@@ -22,7 +22,7 @@ android {
         applicationId = "com.zeshan.securesnap"
         minSdk = 31
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         versionName = "0.1.1"
     }
 

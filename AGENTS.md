@@ -5,13 +5,13 @@ Read this file first. It is the only handover. Do not create other handover file
 
 ## Current state (2026-12-22)
 
-- **Stock Android false trigger fixed and tested** on API 34-37 emulators and the OPPO; fast presses are captured too. Committed locally, not pushed, not released.
-- The public v0.1.1 (versionCode 4) at sazenlabs/secure-snap still has the old rule. The OPPO runs the new build (helper v17, also labelled versionCode 4), with the watcher left on.
+- v0.1.1 (versionCode 5, helper v17) is public at sazenlabs/secure-snap and is the same build as on the OPPO, with the watcher left on. It fixes the stock Android false trigger and ignored fast presses.
+- No open bugs known.
 
 ## Next steps
 
-1. Ask the owner whether to replace the 0.1.1 release again (they prefer that over a new version number); if yes, raise versionCode to 5, rebuild, install on the OPPO, push, and replace the APK.
-2. Remove `E:/AndroidAvd-snaptest` once no more emulator tests are needed (temporary emulators made for this).
+1. Remove `E:/AndroidAvd-snaptest` once no more emulator tests are needed (temporary emulators made for this; ask the owner first).
+2. Ask the owner to try hand-pressed screenshots; Samsung, Xiaomi and Pixel hardware are untested with the new rule.
 
 ## What the app is
 
@@ -97,7 +97,7 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - **Not yet tested**: the 2026-11-07 UI pass (Watcher card, failure/compatibility card, in-app viewer) has been compiled but not run on a device; also a real hardware-button screenshot on a protected app with the current build (simulated `input keyevent 120` does not write the trigger line, but does fire the new key-combo trigger via `getevent`); the home-screen widget; a real reboot (auto-resume and Shizuku start on boot); a Shizuku fork or Sui; the OPPO after the 2026-11-03 trigger changes; the physical power+volume-down combo on any device.
 - **Android 13 and older cannot capture protected screens** (verified 2026-11-03 on the POCO and 2026-11-07 on a stock API 33 emulator). SurfaceFlinger refuses to put a visible secure layer into a screenshot unless the *calling* uid is 1000/1003 or holds `android.permission.CAPTURE_BLACKOUT_CONTENT` (protectionLevel `signature`, declared by `android`). The shell user that Shizuku runs as (uid 2000) and the app itself can never hold it. **Root (uid 0) is not on that allowlist either** (checked in AOSP 12/13 `SurfaceFlinger.cpp`), and Android 12-13 expose no `IWindowManager.captureDisplay` proxy (checked `IWindowManager.aidl` in 12.0, 12.1, 13.0 and 13 QPR). Android 14+ works only because the capture is routed through `WindowManagerService.captureDisplay`, which system_server (uid 1000) executes. The only ways on 12-13 are an OS-level module that removes FLAG_SECURE (LSPosed/Magisk) or Android 14+. The app now says this in Settings and in the capture error.
 - `SnapTileService` (one-shot screenshot tile) is an older feature that still exists; `OverlayService` and the `SYSTEM_ALERT_WINDOW` permission were removed on 2026-11-07.
-- Version is 0.1.1 (versionCode 4). Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
+- Version is 0.1.1 (versionCode 5). Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
 - **Android 17 (API 37) is supported** (fixed 2026-11-07). The release renamed the capture API: `CaptureService` now builds `ScreenCaptureParams` (secure/protected policies both CAPTURE, `CAPTURE_MODE_NONE`) and calls `IWindowManager.screenCapture(params, IScreenCaptureCallback)` through the `ServiceManager` binder, with a `Proxy` implementing the callback interface and a real `Binder` behind it. The result is decoded as `ScreenCaptureResult` and converted with `Bitmap.wrapHardwareBuffer`. The 14-16 `CaptureArgs`/`captureDisplay` path is unchanged. Verified on API 37 (98.8% of the capture matched the secure target) and re-verified on API 34. Helper version was 14 then; see `HELPER_VERSION` for the current one.
 - The old `ic_snap` drawable is still used by the one-shot tile and the screenshot notification.
 
@@ -282,3 +282,4 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - **Results, final build.** API 34, 35, 36, 37 emulators, each: 1 screenshot gave 1 capture, 0 more in the next 36 s, 3 opens of a protected app gave 0, 2 presses about 2.6 s apart gave 2. OPPO: 1 gave 1, 0 more in 20 s, 4 opens gave 0, 5 presses about 2.1 s apart gave 5. Test captures were deleted from the OPPO.
 - **Test traps:** (1) after Shizuku restarts, bring the app to the front again or it stays on "Waiting"; `test.sh` now does this and stops with INVALID if the helper is not running. (2) On API 37 `pm grant` was not enough: tap Allow in the app, then "Allow all the time". (3) An adb drop on the PC lost one OPPO press; run press loops inside one `adb shell`.
 - Not tested: hand-pressed buttons, presses closer than 2 s (under 1.5 s they are dropped on purpose), Android 12-13 with the new rule, Samsung, Xiaomi with the new rule, Pixel hardware.
+- At the owner's request this replaced the v0.1.1 release (versionCode 4) on GitHub as versionCode 5; the `v0.1.1` tag moved to the new commit. Checked on the OPPO first: 1 gave 1, 0 more in 18 s, 3 opens gave 0, 3 fast presses gave 3.
