@@ -247,3 +247,7 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - Dark theme checked on the OPPO (home with watching on, top of Settings).
 - Not tested: Android 12-13 layout, the Needs permission state. The grid shows only the 6 newest captures although the heading counts all; the viewer pages through all of them.
 - At the owner's request this replaced the v0.1.1 release (versionCode 3) on GitHub.
+
+### 2026-12-22 (website screenshots; bug found on stock Android)
+- 13 clean screenshots in `E:/Secure Snap/Website screenshots`, taken on a throwaway API 36 emulator (`-read-only`) with fictional sample captures, so no personal content.
+- **Open bug, stock Android only (not OPPO):** the broad log trigger also matches lines written after a screenshot, such as `ActivityManager: freezing … com.android.systemui:screenshot` (uid 1000) about 10-20 s later. With a protected screen in front this saves extra captures nobody asked for. Seen on the API 36 Google emulator with v0.1.1. The strict `takeScreenshot|start screenshot|SCREEN_SHOT` check only covers OPPO/realme/OnePlus; stock Android logs `Screenshot: Processing screenshot data` for a real one.
