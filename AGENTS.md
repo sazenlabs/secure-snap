@@ -283,3 +283,8 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - Not tested: hand-pressed buttons, presses closer than 2 s (under 1.5 s they are dropped on purpose), Android 12-13 with the new rule, Samsung, Xiaomi with the new rule, Pixel hardware.
 - At the owner's request this replaced the v0.1.1 release (versionCode 4) on GitHub as versionCode 5; the `v0.1.1` tag moved to the new commit. Checked on the OPPO first: 1 gave 1, 0 more in 18 s, 3 opens gave 0, 3 fast presses gave 3.
 - The owner deleted `E:/AndroidAvd-snaptest` (the four test emulators, 19 GB); confirmed gone. `mkavd.py` in `E:/Secure Snap/_trigger-test` recreates them; the system images in `E:/Studio` were kept.
+
+### 2026-12-22 (website brief and Reddit post)
+- Written for the owner: `E:/Secure Snap/Website brief.md` (for another agent) and `E:/Secure Snap/Reddit post.md`. Not published or posted by us. The website address is a blank for the owner to fill in.
+- README corrected: the 4-second limit is gone, and Android 17 is tested on the OPPO.
+- The repo has no licence file, so both texts say "source on GitHub", not "open source".

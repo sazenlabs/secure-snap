@@ -65,7 +65,7 @@ For existing app-only captures, use **Select** in Recent Captures (or long-press
 | 14 | 34 | Works |
 | 15 | 35 | Works |
 | 16 | 36 | Works (tested on OPPO CPH2825 / ColorOS) |
-| 17 | 37 | Works (AOSP emulator) |
+| 17 | 37 | Works (tested on OPPO / ColorOS and the emulator) |
 
 Android 12–13 refuse secure layers to every non-system uid, including root. `CAPTURE_BLACKOUT_CONTENT` is a signature permission; Shizuku runs as the shell user (uid 2000). The only options on 12–13 are Android 14+ or an LSPosed/Magisk module that removes `FLAG_SECURE`.
 
@@ -114,7 +114,7 @@ AGENTS.md                    Detailed engineering handover and history
 - Android 12–13 cannot capture protected screens; the app states this instead of implying root will fix it.
 - Shizuku must be running; developer options and Wireless debugging must stay available.
 - OEM screenshot implementations and log formats vary. The power + volume-down key fallback covers devices whose logs are not usable.
-- A second real screenshot within 4 seconds of a completed capture is ignored as loop protection.
+- Screenshots taken less than about 1.5 seconds apart may be saved as one capture.
 - The app is not distributed on Google Play.
 
 ## Credits
