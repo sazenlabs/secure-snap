@@ -65,10 +65,10 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 ## UI
 
 - Compose Material 3, no navigation library: two screens (Home, Settings) switched with `Crossfade`; system Back on Settings returns to Home.
-- Home: **Watcher card** (state title + chip, Shizuku and protected-capture rows with plain-language details, a "Watch for screenshots" switch, one filled "Capture this screen" action, How it works and setup links). A failure/compatibility card sits above it with an assertive live region, "How to fix", and a remembered dismiss. Recent Captures is a 2-column grid with a Protected badge and relative time.
+- Home: **Watcher card** with one title and switch (`Watching is on` / `Watching is off` / `Waiting for Shizuku` / `Starting…`), then Shizuku and Protected screens rows. The card turns amber (`LocalAttentionColors`) when watching is switched on but blocked. The switch shows the user's stored choice, so it stays on while waiting. Below it: **Capture in 5 seconds** (`SnapClient.snapLater`, tap again to cancel, hidden when it cannot work), How it works and setup links, then Your captures (2-column grid, time under each). A failure/compatibility card sits above it with an assertive live region, "How to fix", and a remembered dismiss.
 - Captures open in an in-app full-screen viewer (`Dialog`) with paging, double-tap zoom/pan, share, location/time metadata, and a single delete action with confirmation. Status bar stays visible.
 - Result notifications never include the screenshot image and are `VISIBILITY_SECRET`; captures are not previewed on the lock screen. Failures are expandable notifications that open the app.
-- Settings: **Setup** checklist (6 steps, always visible), **Captures** (Gallery vs App only), **Privacy** (allow screenshots of Secure Snap; default off adds `FLAG_SECURE` to the app's own window), **Appearance**, How it works, Triggers, About.
+- Settings: **Setup** (folds to one line when all 6 steps are done; otherwise amber, open, next step first), **Save captures to** (Gallery or Secure Snap only), **Privacy** (allow screenshots of Secure Snap; default off adds `FLAG_SECURE` to the app's own window), **Appearance**, How it works (folded, includes the triggers text), About.
 - Appearance options in `Theme.kt`: System default (default), Light, Dark, Material You (wallpaper colours). Stored in prefs `theme`; applied with `UiModeManager.setApplicationNightMode`.
 - Setup steps: install Shizuku, start Shizuku, allow Secure Snap, Shizuku start on boot (user taps Done; cannot be detected), battery exemption for Secure Snap, battery exemption for Shizuku.
 - Shizuku app is found through its permission `moe.shizuku.manager.permission.API_V23`, so forks and Sui work. Do not hardcode the package name.
@@ -238,3 +238,11 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - Also tested on the OPPO inside Secure Snap: power + volume down (`input keycombination -t 300 KEYCODE_POWER KEYCODE_VOLUME_DOWN`) and an injected three-finger swipe, exactly 1 capture each.
 - Not tested: a hand-pressed screenshot, another protected app, realme and OnePlus.
 - At the owner's request this replaced the first v0.1.1 release (versionCode 2) on GitHub instead of becoming 0.1.2.
+
+### 2026-12-22 (home and Settings redesign, not released)
+- Rebuilt both screens from mockups the owner approved. The old "Capture this screen" captured Secure Snap itself, so it is now a cancellable 5-second delay. No option was removed; Triggers moved inside How it works.
+- Owner feedback applied: smaller gap above the captures, and "Not watching yet" next to a switch that is on became "Waiting for Shizuku" with the reason.
+- Previews use `FilterQuality.High`; card text uses `onSurface` because the dynamic `on…Container` colours were too pale.
+- Tested on the OPPO: watching on, off and waiting; Shizuku stopped and restarted; 5-second capture after switching apps, and cancelling it; setup complete and incomplete; one real screenshot gave one capture. The owner also has captures of a Brave private tab taken today.
+- Not tested: dark theme, Android 12-13 layout, the Needs permission state. The grid shows only the 6 newest captures although the heading counts all; the viewer pages through all of them.
+- The version is still 0.1.1 (versionCode 3) locally, so it must be raised or the release replaced before publishing.

@@ -8,9 +8,13 @@ import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -113,15 +117,31 @@ object SnapClient {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    /** Waits [delayMs] (so the user can switch apps), then captures and shows the result pop-up. */
-    fun snapLater(context: Context, delayMs: Long) {
+    /** Seconds left before a delayed capture, or null when none is pending. Compose observes it. */
+    var countdown by mutableStateOf<Int?>(null)
+        private set
+    private var pendingSnap: Job? = null
+
+    /** Waits [seconds] so the user can switch apps, then captures and shows the result notification. */
+    fun snapLater(context: Context, seconds: Int) {
+        if (pendingSnap?.isActive == true) return
         val app = context.applicationContext
-        Log.i(TAG, "snapLater: scheduled in ${delayMs}ms")
-        appScope.launch {
-            delay(delayMs)
-            Log.i(TAG, "snapLater: delay done, status=${status()}")
+        pendingSnap = appScope.launch {
+            try {
+                for (left in seconds downTo 1) {
+                    countdown = left
+                    delay(1_000)
+                }
+            } finally {
+                countdown = null
+            }
             SnapNotifier.show(app, snap(app))
         }
+    }
+
+    /** Stops a delayed capture that is still counting down. */
+    fun cancelSnapLater() {
+        if (countdown != null) pendingSnap?.cancel()
     }
 
     /** Captures the screen and saves it to the selected location. Returns a message for the user. */

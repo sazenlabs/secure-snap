@@ -7,12 +7,12 @@ The app is local-only: no network permission, no accounts, no analytics.
 ## Features
 
 - **Automatic protected capture** — turn on watching, then take a screenshot the normal way in a protected app. Secure Snap detects the screenshot and saves the protected screen.
-- **Manual capture** — a single **Capture this screen** button for the screen you are on now.
+- **Manual capture** — **Capture in 5 seconds** gives you time to switch to the app you want to capture.
 - **Protected provenance** — captures are marked as protected and shown in a two-column gallery.
 - **Gallery or private storage** — save captures to `Pictures/Screenshots`, or keep them in app-private storage that gallery apps cannot read.
 - **Multi-select** — select several captures to save app-only files to the gallery, or delete them together.
 - **Full-resolution viewer** — paging, double-tap zoom/pan, share, and one delete action with confirmation.
-- **Material 3 themes** — Light, Dark, and Material You (wallpaper colors).
+- **Material 3 themes** — Light, Dark, and wallpaper colours (Material You).
 - **Privacy by default** — the app's own window is `FLAG_SECURE`; optional in Settings → Privacy. Notifications never contain the screenshot image.
 
 ## Requirements
@@ -32,7 +32,7 @@ The app is local-only: no network permission, no accounts, no analytics.
 
 1. Open **Shizuku** and start it with **Wireless debugging**.
 2. In Secure Snap, tap **Allow** and accept Shizuku's permission prompt.
-3. Turn on **Watch for screenshots**.
+3. Turn on the watching switch on the home screen.
 4. Open any protected app and use your normal screenshot buttons (power + volume down, three-finger swipe, etc.).
 5. The capture appears in **Recent Captures**.
 
@@ -43,7 +43,7 @@ The app explains the same flow in **How it works**.
 Settings → Captures chooses where new captures go:
 
 - **Gallery** — `Pictures/Screenshots`, visible to gallery and other apps.
-- **App only** — private app storage, readable only by Secure Snap.
+- **Secure Snap only** — private app storage, readable only by Secure Snap.
 
 For existing app-only captures, use **Select** in Recent Captures (or long-press a thumbnail), choose the captures, then **Save to gallery** or **Delete**. Delete asks for confirmation.
 

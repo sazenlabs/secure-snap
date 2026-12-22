@@ -20,11 +20,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 /** Listed in this order in Settings. */
-enum class ThemeMode(@StringRes val labelRes: Int, @StringRes val descriptionRes: Int) {
-    System(R.string.theme_system, R.string.theme_system_detail),
-    Light(R.string.theme_light, R.string.theme_light_detail),
-    Dark(R.string.theme_dark, R.string.theme_dark_detail),
-    MaterialYou(R.string.theme_you, R.string.theme_you_detail),
+enum class ThemeMode(@StringRes val labelRes: Int) {
+    System(R.string.theme_system),
+    Light(R.string.theme_light),
+    Dark(R.string.theme_dark),
+    MaterialYou(R.string.theme_you),
 }
 
 object ThemePrefs {
@@ -94,6 +94,13 @@ private val LightScheme = lightColorScheme(
 /** "OK" colour for status dots and labels; darker in light mode so it stays readable on white. */
 val LocalSuccessColor = staticCompositionLocalOf { Color(0xFF66BB6A) }
 
+/** Card colours for "needs your attention": something is stopped or unfinished, but nothing failed. */
+class AttentionColors(val container: Color, val content: Color)
+
+private val LightAttention = AttentionColors(Color(0xFFFDECCB), Color(0xFF2B2000))
+private val DarkAttention = AttentionColors(Color(0xFF453612), Color(0xFFFFE9B8))
+val LocalAttentionColors = staticCompositionLocalOf { LightAttention }
+
 @Composable
 fun SecureSnapTheme(mode: ThemeMode, content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -117,7 +124,10 @@ fun SecureSnapTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         }
     }
 
-    CompositionLocalProvider(LocalSuccessColor provides if (dark) Color(0xFF66BB6A) else Color(0xFF1E7B34)) {
+    CompositionLocalProvider(
+        LocalSuccessColor provides if (dark) Color(0xFF66BB6A) else Color(0xFF1B6E30),
+        LocalAttentionColors provides if (dark) DarkAttention else LightAttention,
+    ) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }

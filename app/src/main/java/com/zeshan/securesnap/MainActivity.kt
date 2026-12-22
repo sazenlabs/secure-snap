@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -17,23 +18,25 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -191,6 +194,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Time to switch to the app you want to capture. */
+private const val CAPTURE_DELAY_SECONDS = 5
+
 private enum class Screen { Home, Settings }
 
 @Composable
@@ -213,7 +219,6 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var capturing by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
     var viewerStart by remember { mutableStateOf<Int?>(null) }
     val captures = rememberCaptureItems(context)
@@ -225,7 +230,6 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
     val failure = CaptureStatus.failure(context)
     val unsupported = Build.VERSION.SDK_INT < 34
     val compatibilityDismissed = CaptureStatus.compatibilityDismissed(context)
-    val openLabel = stringResource(R.string.viewer_open)
     val startedLabel = stringResource(R.string.watcher_started)
     val stoppedLabel = stringResource(R.string.watcher_stopped)
 
@@ -239,27 +243,6 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
             delay(300)
             onChanged()
             snackbar.showSnackbar(if (wasEnabled) stoppedLabel else startedLabel)
-        }
-    }
-
-    fun captureNow() {
-        if (capturing) return
-        scope.launch {
-            capturing = true
-            val result = try {
-                SnapClient.snap(context)
-            } finally {
-                capturing = false
-            }
-            onChanged()
-            val response = snackbar.showSnackbar(
-                message = result.message,
-                actionLabel = if (result.uri != null) openLabel else null,
-                duration = SnackbarDuration.Long,
-            )
-            if (response == SnackbarResult.ActionPerformed && result.uri != null) {
-                openCapture(context, result.uri)
-            }
         }
     }
 
@@ -287,7 +270,8 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                // The text buttons between the sections already bring their own touch padding.
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (failure != null || (unsupported && !compatibilityDismissed)) {
                     CaptureProblemCard(
@@ -305,9 +289,15 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
                     watcher = watcher,
                     enabled = enabled,
                     setupStepsLeft = setupSteps(context, onChanged).count { !it.done },
-                    capturing = capturing,
+                    countdown = SnapClient.countdown,
                     onToggle = ::toggleWatcher,
-                    onCapture = ::captureNow,
+                    onCapture = {
+                        if (SnapClient.countdown == null) {
+                            SnapClient.snapLater(context, CAPTURE_DELAY_SECONDS)
+                        } else {
+                            SnapClient.cancelSnapLater()
+                        }
+                    },
                     onHelp = { showHelp = true },
                     onSetup = onSettings,
                     onOpenShizuku = {
@@ -358,6 +348,7 @@ private fun CaptureProblemCard(
     Card(
         Modifier
             .fillMaxWidth()
+            .padding(bottom = 12.dp)
             .semantics { liveRegion = LiveRegionMode.Assertive },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
         shape = RoundedCornerShape(20.dp),
@@ -394,7 +385,7 @@ private fun WatcherCard(
     watcher: LogcatWatcher.State,
     enabled: Boolean,
     setupStepsLeft: Int,
-    capturing: Boolean,
+    countdown: Int?,
     onToggle: () -> Unit,
     onCapture: () -> Unit,
     onHelp: () -> Unit,
@@ -402,170 +393,151 @@ private fun WatcherCard(
     onOpenShizuku: () -> Unit,
     onAllow: () -> Unit,
 ) {
-    val active = enabled && watcher == LogcatWatcher.State.Active
-    val waiting = enabled && !active
-    val title = when {
-        !enabled -> stringResource(R.string.watcher_title_paused)
-        watcher == LogcatWatcher.State.Active -> stringResource(R.string.watcher_title_active)
-        else -> stringResource(R.string.watcher_title_waiting)
-    }
-    val chip = when {
-        !enabled -> stringResource(R.string.status_paused)
-        watcher == LogcatWatcher.State.Active -> stringResource(R.string.status_active)
-        else -> stringResource(R.string.status_waiting_chip)
-    }
-    val loop = when {
-        !enabled -> stringResource(R.string.home_loop_paused)
-        watcher == LogcatWatcher.State.Active -> stringResource(R.string.home_loop)
-        else -> stringResource(R.string.hint_watching_waiting)
-    }
-    val switchDetail = when {
-        !enabled -> stringResource(R.string.watcher_switch_off)
-        active -> stringResource(R.string.watcher_switch_on)
-        else -> stringResource(R.string.watcher_switch_waiting)
-    }
+    val ready = status == SnapClient.Status.Ready
+    val active = enabled && ready && watcher == LogcatWatcher.State.Active
+    val blocked = enabled && !ready
     val unsupported = Build.VERSION.SDK_INT < 34
-    val hint = when {
-        status == SnapClient.Status.ShizukuMissing -> stringResource(R.string.capture_hint_needs_shizuku)
-        status == SnapClient.Status.NeedsPermission -> stringResource(R.string.capture_hint_needs_permission)
-        unsupported -> stringResource(R.string.capture_hint_unsupported)
-        else -> stringResource(R.string.capture_hint_ready)
+    val title = stringResource(
+        when {
+            !enabled -> R.string.watcher_title_off
+            active -> R.string.watcher_title_on
+            blocked -> R.string.watcher_title_blocked
+            else -> R.string.watcher_title_starting
+        },
+    )
+    val body = stringResource(
+        when {
+            !enabled -> R.string.watcher_body_off
+            active -> R.string.watcher_body_on
+            status == SnapClient.Status.ShizukuMissing -> R.string.watcher_body_shizuku
+            status == SnapClient.Status.NeedsPermission -> R.string.watcher_body_permission
+            else -> R.string.watcher_body_starting
+        },
+    )
+    val attention = LocalAttentionColors.current
+    val container = when {
+        blocked -> attention.container
+        enabled -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val content = when {
+        blocked -> attention.content
+        else -> MaterialTheme.colorScheme.onSurface
     }
 
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(24.dp),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    title,
-                    modifier = Modifier.weight(1f),
-                    fontSize = 29.sp,
-                    lineHeight = 32.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.4).sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                StatusChip(chip, active = active, waiting = waiting)
-            }
-            Text(loop, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            StatusRow(
-                label = stringResource(R.string.status_shizuku),
-                detail = stringResource(R.string.shizuku_detail),
-                ok = status == SnapClient.Status.Ready,
-                value = when (status) {
-                    SnapClient.Status.Ready -> stringResource(R.string.status_connected)
-                    SnapClient.Status.NeedsPermission -> stringResource(R.string.status_permission_needed)
-                    SnapClient.Status.ShizukuMissing -> stringResource(R.string.status_not_running)
-                },
-            )
-            StatusRow(
-                label = stringResource(R.string.status_protected_capture),
-                detail = if (unsupported) stringResource(R.string.protected_detail_unsupported) else null,
-                ok = !unsupported,
-                value = stringResource(
-                    if (unsupported) R.string.value_android14_needed else R.string.status_on,
-                ),
-            )
-
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .toggleable(value = enabled, role = Role.Switch, onValueChange = { onToggle() })
-                    .semantics(mergeDescendants = true) {}
-                    .heightIn(min = 56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.watcher_switch_title), fontWeight = FontWeight.Medium)
-                    Text(switchDetail, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column {
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
+            shape = RoundedCornerShape(24.dp),
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = enabled, role = Role.Switch, onValueChange = { onToggle() })
+                        .heightIn(min = 56.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        title,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 25.sp,
+                        lineHeight = 30.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = enabled,
+                        onCheckedChange = null,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
                 }
-                Spacer(Modifier.width(12.dp))
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = null,
-                    modifier = Modifier.clearAndSetSemantics {},
+                Text(body, fontSize = 15.sp, lineHeight = 21.sp)
+
+                when (status) {
+                    SnapClient.Status.ShizukuMissing -> Button(
+                        onClick = onOpenShizuku,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text(stringResource(R.string.action_open_shizuku), fontWeight = FontWeight.SemiBold) }
+                    SnapClient.Status.NeedsPermission -> Button(
+                        onClick = onAllow,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text(stringResource(R.string.action_allow), fontWeight = FontWeight.SemiBold) }
+                    SnapClient.Status.Ready -> Unit
+                }
+
+                HorizontalDivider(color = content.copy(alpha = .18f))
+                StatusRow(
+                    label = stringResource(R.string.status_shizuku),
+                    detail = stringResource(if (ready) R.string.shizuku_detail else R.string.shizuku_detail_needed),
+                    ok = ready,
+                    value = when (status) {
+                        SnapClient.Status.Ready -> stringResource(R.string.status_connected)
+                        SnapClient.Status.NeedsPermission -> stringResource(R.string.status_permission_needed)
+                        SnapClient.Status.ShizukuMissing -> stringResource(R.string.status_not_running)
+                    },
+                )
+                HorizontalDivider(color = content.copy(alpha = .18f))
+                StatusRow(
+                    label = stringResource(R.string.status_protected_screens),
+                    detail = stringResource(
+                        if (unsupported) R.string.protected_detail_unsupported else R.string.protected_detail_supported,
+                    ),
+                    ok = !unsupported,
+                    value = stringResource(
+                        if (unsupported) R.string.value_android14_needed else R.string.about_supported,
+                    ),
                 )
             }
+        }
 
-            when (status) {
-                SnapClient.Status.ShizukuMissing -> OutlinedButton(
-                    onClick = onOpenShizuku,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                ) { Text(stringResource(R.string.action_open_shizuku)) }
-                SnapClient.Status.NeedsPermission -> OutlinedButton(
-                    onClick = onAllow,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                ) { Text(stringResource(R.string.action_allow)) }
-                SnapClient.Status.Ready -> Unit
-            }
-
-            Button(
+        // Without Shizuku or Android 14 a capture cannot work, and the card above already says why.
+        if (ready && !unsupported) {
+            OutlinedButton(
                 onClick = onCapture,
-                enabled = status == SnapClient.Status.Ready && !unsupported && !capturing,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
             ) {
                 Text(
-                    if (capturing) stringResource(R.string.capturing) else stringResource(R.string.action_capture_now),
+                    if (countdown == null) {
+                        stringResource(R.string.action_capture_delayed, CAPTURE_DELAY_SECONDS)
+                    } else {
+                        stringResource(R.string.capture_countdown, countdown)
+                    },
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            if (status != SnapClient.Status.Ready || unsupported) {
-                Text(
-                    hint,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onHelp) { Text(stringResource(R.string.settings_how_it_works)) }
-                if (setupStepsLeft > 0) {
-                    TextButton(onClick = onSetup) {
-                        Text(
-                            if (setupStepsLeft == 1) {
-                                stringResource(R.string.finish_setup_one)
-                            } else {
-                                stringResource(R.string.finish_setup_many, setupStepsLeft)
-                            },
-                        )
-                    }
+            Text(
+                stringResource(if (countdown == null) R.string.capture_delay_hint else R.string.capture_countdown_hint),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                textAlign = TextAlign.Center,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        ) {
+            TextButton(onClick = onHelp) { Text(stringResource(R.string.settings_how_it_works)) }
+            if (setupStepsLeft > 0) {
+                TextButton(onClick = onSetup) {
+                    Text(
+                        if (setupStepsLeft == 1) {
+                            stringResource(R.string.finish_setup_one)
+                        } else {
+                            stringResource(R.string.finish_setup_many, setupStepsLeft)
+                        },
+                    )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun StatusChip(text: String, active: Boolean, waiting: Boolean) {
-    val background = when {
-        active -> MaterialTheme.colorScheme.primaryContainer
-        waiting -> MaterialTheme.colorScheme.secondaryContainer
-        else -> MaterialTheme.colorScheme.surface
-    }
-    val foreground = when {
-        active -> MaterialTheme.colorScheme.onPrimaryContainer
-        waiting -> MaterialTheme.colorScheme.onSecondaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .background(background)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(foreground))
-        Spacer(Modifier.width(6.dp))
-        Text(text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = foreground)
     }
 }
 
@@ -582,15 +554,15 @@ private fun StatusRow(label: String, detail: String?, ok: Boolean, value: String
         )
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             if (!detail.isNullOrBlank()) {
-                Text(detail, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(detail, fontSize = 13.sp)
             }
         }
         Text(
             value,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.End,
             color = if (ok) success else MaterialTheme.colorScheme.error,
         )
@@ -754,16 +726,14 @@ private fun RecentCaptures(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.recent_captures), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.recent_captures_detail),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                stringResource(R.string.your_captures, captures.size),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
             if (selecting) {
                 Text(
                     stringResource(R.string.selected_count, selected.size),
@@ -774,11 +744,6 @@ private fun RecentCaptures(
                     Text(stringResource(R.string.cancel))
                 }
             } else {
-                Text(
-                    captures.size.toString(),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 if (captures.isNotEmpty()) {
                     TextButton(onClick = { selecting = true }) {
                         Text(stringResource(R.string.select))
@@ -895,7 +860,7 @@ private fun CaptureCard(
     LaunchedEffect(item.uri) {
         thumb = withContext(Dispatchers.IO) { CaptureStore.thumbnail(context, item.uri, 700, 1000) }
     }
-    val relative = relativeTime(item.date)
+    val time = captureTime(item.date)
 
     Card(
         modifier = modifier.combinedClickable(
@@ -903,7 +868,7 @@ private fun CaptureCard(
             onLongClick = onLongClick,
             role = Role.Button,
         ),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         shape = RoundedCornerShape(16.dp),
     ) {
         Box {
@@ -912,14 +877,18 @@ private fun CaptureCard(
                     Modifier
                         .fillMaxWidth()
                         .aspectRatio(3f / 4f)
-                        .background(MaterialTheme.colorScheme.surface),
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
                 ) {
                     val bitmap = thumb
                     if (bitmap != null) {
                         androidx.compose.foundation.Image(
                             bitmap = bitmap.asImageBitmap(),
-                            contentDescription = stringResource(R.string.capture_content_description, relative),
+                            contentDescription = stringResource(R.string.capture_content_description, time),
                             contentScale = ContentScale.Crop,
+                            // The default filter makes shrunken screenshots look jagged.
+                            filterQuality = FilterQuality.High,
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
@@ -928,23 +897,12 @@ private fun CaptureCard(
                         }
                     }
                 }
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.capture_protected_badge),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        relative,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    time,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             if (selecting) {
@@ -1153,19 +1111,26 @@ private fun ZoomableCapture(item: CaptureStore.Item) {
     }
 }
 
+/** "Today, 18:21", or the date and time for older captures, in the phone's own format. */
+@Composable
+private fun captureTime(time: Long): String {
+    if (time <= 0) return ""
+    val context = LocalContext.current
+    val clock = DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_TIME)
+    if (DateUtils.isToday(time)) return stringResource(R.string.capture_today, clock)
+    return DateUtils.formatDateTime(
+        context,
+        time,
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME,
+    )
+}
+
 private fun relativeTime(time: Long): String =
     if (time <= 0) "" else DateUtils.getRelativeTimeSpanString(
         time,
         System.currentTimeMillis(),
         DateUtils.MINUTE_IN_MILLIS,
     ).toString()
-
-private fun openCapture(context: Context, uri: Uri) {
-    val view = Intent(Intent.ACTION_VIEW)
-        .setDataAndType(uri, "image/png")
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(view) }
-}
 
 private fun shareCapture(context: Context, uri: Uri) {
     val send = Intent(Intent.ACTION_SEND)
@@ -1250,20 +1215,43 @@ private fun setupSteps(context: android.content.Context, onChanged: () -> Unit):
     )
 }
 
-/** All setup steps with their ticks; the next step to do is highlighted. */
+/** Setup steps. Folds to one line once everything is done; otherwise the next step comes first. */
 @Composable
-private fun SetupList(steps: List<SetupStep>) {
+private fun SetupSection(steps: List<SetupStep>) {
     val next = steps.indexOfFirst { !it.done }
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(
-            if (next == -1) {
-                stringResource(R.string.setup_all_done)
-            } else {
-                stringResource(R.string.setup_progress, steps.count { it.done }, steps.size)
-            },
-            fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        steps.forEachIndexed { i, step -> SetupRow(i + 1, step, highlighted = i == next) }
+    val complete = next == -1
+    val attention = LocalAttentionColors.current
+    FoldingSection(
+        title = stringResource(if (complete) R.string.setup_complete else R.string.setup_finish),
+        detail = stringResource(R.string.setup_progress, steps.count { it.done }, steps.size),
+        initiallyOpen = !complete,
+        container = if (complete) MaterialTheme.colorScheme.surfaceVariant else attention.container,
+        content = if (complete) MaterialTheme.colorScheme.onSurface else attention.content,
+        leading = if (complete) {
+            {
+                Icon(
+                    Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = LocalSuccessColor.current,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+        } else {
+            null
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (!complete) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Box(Modifier.fillMaxWidth().padding(14.dp)) { SetupRow(next + 1, steps[next], highlighted = true) }
+                }
+            }
+            steps.forEachIndexed { i, step -> if (i != next) SetupRow(i + 1, step, highlighted = false) }
+        }
     }
 }
 
@@ -1291,16 +1279,14 @@ private fun SetupRow(number: Int, step: SetupStep, highlighted: Boolean) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                step.title,
-                fontWeight = FontWeight.Medium,
-                color = if (step.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            )
+            Text(step.title, fontWeight = if (step.done) FontWeight.Normal else FontWeight.SemiBold)
             if (!step.done) {
-                Text(step.detail, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(step.detail, fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                     step.actions.forEachIndexed { i, (label, action) ->
-                        if (i == 0) {
+                        if (i == 0 && highlighted) {
+                            Button(onClick = action, enabled = step.ready, shape = RoundedCornerShape(12.dp)) { Text(label) }
+                        } else if (i == 0) {
                             FilledTonalButton(onClick = action, enabled = step.ready, shape = RoundedCornerShape(12.dp)) { Text(label) }
                         } else {
                             TextButton(onClick = action, enabled = step.ready) { Text(label) }
@@ -1352,16 +1338,9 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            SettingsSection(stringResource(R.string.settings_setup)) {
-                SetupList(setupSteps(context, onChanged))
-            }
+            SetupSection(setupSteps(context, onChanged))
 
             SettingsSection(stringResource(R.string.settings_captures)) {
-                Text(
-                    stringResource(R.string.settings_captures_detail),
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 Column(Modifier.selectableGroup()) {
                     CaptureStore.Mode.entries.forEach { mode ->
                         val selected = storageMode == mode
@@ -1440,7 +1419,7 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 56.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .selectable(
                                     selected = mode == theme,
@@ -1448,38 +1427,38 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                                     role = Role.RadioButton,
                                 )
                                 .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.Top,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             RadioMark(selected = mode == theme)
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(stringResource(mode.labelRes), fontWeight = FontWeight.Medium)
-                                Text(stringResource(mode.descriptionRes), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
             }
 
-            SettingsSection(stringResource(R.string.settings_how_it_works)) {
-                val steps = listOf(
-                    stringResource(R.string.how_it_works_1),
-                    stringResource(R.string.how_it_works_2),
-                    stringResource(R.string.how_it_works_3),
-                    stringResource(R.string.how_it_works_4),
-                    stringResource(R.string.how_it_works_5),
-                )
-                steps.forEach { step ->
-                    Text(step, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FoldingSection(
+                title = stringResource(R.string.settings_how_it_works),
+                detail = stringResource(R.string.settings_how_it_works_detail),
+                initiallyOpen = false,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        R.string.how_it_works_1,
+                        R.string.how_it_works_2,
+                        R.string.how_it_works_3,
+                        R.string.how_it_works_4,
+                        R.string.how_it_works_5,
+                    ).forEach { Text(stringResource(it), fontSize = 14.sp) }
+                    Text(
+                        stringResource(R.string.settings_triggers),
+                        modifier = Modifier.padding(top = 6.dp),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(stringResource(R.string.triggers_detail), fontSize = 14.sp)
                 }
-            }
-
-            SettingsSection(stringResource(R.string.settings_triggers)) {
-                Text(
-                    stringResource(R.string.triggers_detail),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp,
-                )
             }
 
             SettingsSection(stringResource(R.string.settings_about)) {
@@ -1499,7 +1478,7 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                 }
                 Spacer(Modifier.height(4.dp))
                 Row {
-                    Text(stringResource(R.string.status_protected_capture), Modifier.weight(1f), fontSize = 14.sp)
+                    Text(stringResource(R.string.status_protected_screens), Modifier.weight(1f), fontSize = 14.sp)
                     Text(
                         if (Build.VERSION.SDK_INT >= 34) {
                             stringResource(R.string.about_supported)
@@ -1524,11 +1503,58 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
     }
 }
 
+/** A settings card that opens and closes when its heading is tapped. */
+@Composable
+private fun FoldingSection(
+    title: String,
+    detail: String,
+    initiallyOpen: Boolean,
+    container: Color = MaterialTheme.colorScheme.surfaceVariant,
+    content: Color = MaterialTheme.colorScheme.onSurface,
+    leading: (@Composable () -> Unit)? = null,
+    body: @Composable () -> Unit,
+) {
+    // Keyed on the default, so finishing the last setup step folds the card and losing one opens it.
+    var open by rememberSaveable(initiallyOpen) { mutableStateOf(initiallyOpen) }
+    val state = stringResource(if (open) R.string.section_open else R.string.section_closed)
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { open = !open }
+                .semantics { stateDescription = state }
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(detail, fontSize = 14.sp)
+            }
+            Icon(
+                if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+            )
+        }
+        if (open) Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) { body() }
+    }
+}
+
 @Composable
 private fun SettingsSection(title: String, content: @Composable () -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
         shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
