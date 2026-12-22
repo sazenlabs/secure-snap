@@ -10,10 +10,12 @@ Read this file first. It is the only handover. Do not create other handover file
 
 ## Next steps
 
-1. Get the Samsung tester's result for v0.1.2: buttons, palm swipe and the quick panel button in a protected app.
+1. Get the Samsung tester's result for v0.1.2: buttons, palm swipe and the quick panel button in a protected app. The owner has a ready message to send. If it fails, ask for `adb logcat -d -v uid` lines with "screenshot" and the `fl=` line of the app's window in `dumpsys window windows`.
 2. **Version rule from the owner: raise versionCode only after a version is published on GitHub, not for each test build.** The next build is versionCode 8. `HELPER_VERSION` is separate and goes up whenever `CaptureService.kt` changes.
 3. The repo has no licence; suggested to the owner (MIT or GPL), not decided.
-4. Ask the owner to delete `E:/AndroidAvd-snaptest` again (the safety check blocks us).
+4. The owner has the command to delete `E:/AndroidAvd-snaptest` (one Android 17 emulator; the safety check blocks us). Check whether it is gone.
+5. The owner's website page sazen.net/labs/secure-snap still says 0.1.1. `E:/Secure Snap/Website brief.md` is updated to 0.1.2 for their website agent.
+6. The owner plans a Reddit post: `E:/Secure Snap/Reddit post.md`. It still says only an OPPO and emulators were tested, which is true.
 
 ## What the app is
 
@@ -328,3 +330,6 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - Owner chose a new number instead of replacing 0.1.1 again. Settings > About gained "More apps" (sazen.net/labs), "Source code and feedback" (GitHub) and a "Use responsibly" text; the same text is in the README. Links open in the browser; still no internet permission.
 - The exact release file was tested. Android 17 emulator: 1 gave 1, 0 more in 36 s, 3 opens gave 0, 2 fast gave 2, no false notice, both links open. OPPO: 1 gave 1; the full OPPO test passed on the build just before the About text and links.
 - The owner's private app names were left out of this public log on purpose; keep it that way.
+- After publishing: the downloaded APK matched the tested file (SHA-256 starts `3ba664f0`). `Website brief.md` updated; `_trigger-test/test.sh` and `oppo.sh` now point at the 0.1.2 APK, so change the name there for the next version.
+- The 11 unpushed commits were combined into one before pushing. The originals are in the local branch `local-backup-0.1.2`; **never push it**, it holds private details. Delete it when the owner agrees.
+- The Hulu-type message has still not been seen on a phone, and other brands may stay silent on refused screenshots.
