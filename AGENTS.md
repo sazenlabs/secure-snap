@@ -235,5 +235,6 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - Symptom on the OPPO: opening Secure Snap showed a "screenshot saved" notification. ColorOS logs `WallpaperControllerExtImpl: screenshot + id = 72` on every switch between the home screen and an app; it matched the trigger regex, came from uid 1000, and the window in front was FLAG_SECURE. Any protected app could be captured this way, not only ours.
 - Helper v15: `WallpaperController` is ignored everywhere, and on OPPO/realme/OnePlus only lines recording a screenshot being taken are accepted, instead of extending the ignore list each time. Other brands keep the broad regex.
 - Tested on the OPPO (release APK): 5 opens gave 0 captures; a real system screenshot (`input keyevent 120`) inside the app gave exactly 1; one on the home screen was skipped. Before the fix, 3 of 3 opens captured.
-- Not tested: physical buttons, three-finger swipe, another protected app, realme and OnePlus.
+- Also tested on the OPPO inside Secure Snap: power + volume down (`input keycombination -t 300 KEYCODE_POWER KEYCODE_VOLUME_DOWN`) and an injected three-finger swipe, exactly 1 capture each.
+- Not tested: a hand-pressed screenshot, another protected app, realme and OnePlus.
 - At the owner's request this replaced the first v0.1.1 release (versionCode 2) on GitHub instead of becoming 0.1.2.
