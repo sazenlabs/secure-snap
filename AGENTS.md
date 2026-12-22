@@ -5,17 +5,13 @@ Read this file first. It is the only handover. Do not create other handover file
 
 ## Current state (2026-12-22)
 
-- v0.1.1 (versionCode 4) is public at sazenlabs/secure-snap and is the same build as on the OPPO. It works there; the watcher was left on.
-- **Open bug, stock Android only:** extra unwanted captures 10-20 s after a real screenshot. The owner said "Fix it". No code has been changed for it yet.
-- Local `main` is ahead of GitHub by documentation-only commits.
+- **Stock Android false trigger fixed and tested** on API 34-37 emulators and the OPPO; fast presses are captured too. Committed locally, not pushed, not released.
+- The public v0.1.1 (versionCode 4) at sazenlabs/secure-snap still has the old rule. The OPPO runs the new build (helper v17, also labelled versionCode 4), with the watcher left on.
 
 ## Next steps
 
-1. Get valid recordings of a real screenshot on API 34, 35, 36 and 37 with the tools in `E:/Secure Snap/_trigger-test` (see the last history entry).
-2. In `CaptureService.kt` (`watchLogcat`, `OPLUS_SCREENSHOT_TAKEN`), require a line that records a screenshot being taken on every brand, not just OPPO. Raise `HELPER_VERSION` to 16.
-3. Test on each API level: one screenshot in `demo-secure.apk` gives exactly 1 capture and nothing more for 40 s; opening apps gives 0. Then repeat the same test on the OPPO.
-4. Update this file, commit, then ask the owner whether to replace the 0.1.1 release again (they prefer that over a new version number; raise versionCode to 5).
-5. Remove `E:/AndroidAvd-snaptest` when finished (temporary emulators made for this).
+1. Ask the owner whether to replace the 0.1.1 release again (they prefer that over a new version number); if yes, raise versionCode to 5, rebuild, install on the OPPO, push, and replace the APK.
+2. Remove `E:/AndroidAvd-snaptest` once no more emulator tests are needed (temporary emulators made for this).
 
 ## What the app is
 
@@ -45,14 +41,14 @@ $env:GRADLE_USER_HOME = 'E:\NoOff\2 Gradle cache\gradle-home'
 cd "E:\Secure Snap\1 Code"
 .\gradlew.bat --offline :app:assembleDebug
 ```
-Install: `adb -s 3C761M001MS00000 install -r app\build\outputs\apk\debug\securesnap-0.1.0-debug.apk`
-Release: `.\gradlew.bat --offline :app:assembleRelease` → `app\build\outputs\apk\release\securesnap-0.1.0-release.apk`. It is signed with `_working/release.keystore` (alias `securesnap`, cert SHA-256 `1e802e0057b57cfd6df5832a532997a308c01fba33a5afaa08cb52cef67b7405`) via `_working/release-keystore.properties`; both files are gitignored — **back them up**, losing the key blocks future updates. Without the properties file, release falls back to the debug key.
+Install: `adb -s 3C761M001MS00000 install -r app\build\outputs\apk\debug\securesnap-0.1.1-debug.apk`
+Release: `.\gradlew.bat --offline :app:assembleRelease` → `app\build\outputs\apk\release\securesnap-0.1.1-release.apk`. It is signed with `_working/release.keystore` (alias `securesnap`, cert SHA-256 `1e802e0057b57cfd6df5832a532997a308c01fba33a5afaa08cb52cef67b7405`) via `_working/release-keystore.properties`; both files are gitignored — **back them up**, losing the key blocks future updates. Without the properties file, release falls back to the debug key.
 (adb is in `E:/Studio/platform-tools`). In Git Bash set `export MSYS_NO_PATHCONV=1` before adb shell commands.
 Shell quirk: apostrophes inside bash heredocs break this tool. Write files with the Write tool, or run a Python script saved as a file.
 
 ## Devices
 
-- OPPO, Android 16 (ColorOS), id `3C761M001MS00000`: main test phone, Shizuku 13.6 official installed.
+- OPPO, Android 17 (ColorOS; was 16 until late 2026), id `3C761M001MS00000`: main test phone, Shizuku 13.6 official installed.
 - A second device `69ef2e21` is sometimes connected; not identified. Android 13 testing without Shizuku was planned and never done.
 
 ## How it works
@@ -62,7 +58,7 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
      Android 12-13 can capture normal screens but is **refused outright on protected ones** (there is no system-server proxy for the request, so SurfaceFlinger sees the shell uid): `W/SurfaceFlinger: FB is protected: PERMISSION_DENIED`. See Known issues and the 2026-11-03 (later) history entry.
    - `watchLogcat(pattern)`: starts `logcat -v uid -T <now> -e <pattern>` and returns a pipe. Kills older logcat processes first (they survive app kills).
    - `stopLogcat()`, `isTopWindowSecure()` (`dumpsys window` finds mCurrentFocus, `dumpsys window windows` checks `fl=` for SECURE).
-2. **Trigger** (helper reports `SNAP_TRIGGER log <uid>` or `SNAP_TRIGGER keys`, 3 s cooldown): (a) any logcat line, any tag, matching `SCREEN_SHOT|SCREENSHOT|[Ss]creen[Ss]hot|[Ss]martCapture` (OPPO logs SCREEN_SHOT, Xiaomi logs GlobalScreenshot; others unverified); lines mentioning securesnap/shizuku are ignored, and log lines are only trusted when the emitter is uid <= 1003 or a system app (vendor screenshot services are system apps) — `logcat -v uid` supplies the uid; (b) `getevent -l` sees power + volume down within 700 ms, on any brand. On OPPO/realme/OnePlus a log line must also match `takeScreenshot|start screenshot|SCREEN_SHOT` (a screenshot actually being taken). False triggers are **not** harmless: `isTopWindowSecure()` only filters out normal screens, so one on a protected screen saves an unwanted capture.
+2. **Trigger** (helper reports `SNAP_TRIGGER log <uid>` or `SNAP_TRIGGER keys`, 1.5 s cooldown): (a) any logcat line, any tag, matching `Processing screenshot data|takeScreenshot|start screenshot|SCREEN_SHOT` (stock Android 14-17 log the first, OPPO the other three, Xiaomi `takeScreenshot`; others unverified). Each part must record a screenshot being taken, never the bare word; lines mentioning securesnap/shizuku are ignored, and log lines are only trusted when the emitter is uid <= 1003 or a system app (vendor screenshot services are system apps) — `logcat -v uid` supplies the uid; (b) `getevent -l` sees power + volume down within 700 ms, on any brand. False triggers are **not** harmless: `isTopWindowSecure()` only filters out normal screens, so one on a protected screen saves an unwanted capture.
 3. **`LogcatWatcher`** (foreground service): reads that line, checks `isTopWindowSecure()`, and only then calls `SnapClient.snap()`. Normal (non-secure) screenshots are ignored.
 4. **`SnapClient`**: Shizuku status, one shared helper connection, saves to Pictures/Screenshots or to app-private `files/captures` depending on Settings > Captures, and shows a result notification from `SnapNotifier`.
 5. Apps can only read their own logcat, so logs are read inside the shell helper and only the screenshot event reaches the app. Never give the app READ_LOGS.
@@ -102,7 +98,7 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - **Android 13 and older cannot capture protected screens** (verified 2026-11-03 on the POCO and 2026-11-07 on a stock API 33 emulator). SurfaceFlinger refuses to put a visible secure layer into a screenshot unless the *calling* uid is 1000/1003 or holds `android.permission.CAPTURE_BLACKOUT_CONTENT` (protectionLevel `signature`, declared by `android`). The shell user that Shizuku runs as (uid 2000) and the app itself can never hold it. **Root (uid 0) is not on that allowlist either** (checked in AOSP 12/13 `SurfaceFlinger.cpp`), and Android 12-13 expose no `IWindowManager.captureDisplay` proxy (checked `IWindowManager.aidl` in 12.0, 12.1, 13.0 and 13 QPR). Android 14+ works only because the capture is routed through `WindowManagerService.captureDisplay`, which system_server (uid 1000) executes. The only ways on 12-13 are an OS-level module that removes FLAG_SECURE (LSPosed/Magisk) or Android 14+. The app now says this in Settings and in the capture error.
 - `SnapTileService` (one-shot screenshot tile) is an older feature that still exists; `OverlayService` and the `SYSTEM_ALERT_WINDOW` permission were removed on 2026-11-07.
 - Version is 0.1.1 (versionCode 4). Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
-- **Android 17 (API 37) is supported** (fixed 2026-11-07). The release renamed the capture API: `CaptureService` now builds `ScreenCaptureParams` (secure/protected policies both CAPTURE, `CAPTURE_MODE_NONE`) and calls `IWindowManager.screenCapture(params, IScreenCaptureCallback)` through the `ServiceManager` binder, with a `Proxy` implementing the callback interface and a real `Binder` behind it. The result is decoded as `ScreenCaptureResult` and converted with `Bitmap.wrapHardwareBuffer`. The 14-16 `CaptureArgs`/`captureDisplay` path is unchanged. Verified on API 37 (98.8% of the capture matched the secure target) and re-verified on API 34. Helper version is now 14.
+- **Android 17 (API 37) is supported** (fixed 2026-11-07). The release renamed the capture API: `CaptureService` now builds `ScreenCaptureParams` (secure/protected policies both CAPTURE, `CAPTURE_MODE_NONE`) and calls `IWindowManager.screenCapture(params, IScreenCaptureCallback)` through the `ServiceManager` binder, with a `Proxy` implementing the callback interface and a real `Binder` behind it. The result is decoded as `ScreenCaptureResult` and converted with `Bitmap.wrapHardwareBuffer`. The 14-16 `CaptureArgs`/`captureDisplay` path is unchanged. Verified on API 37 (98.8% of the capture matched the secure target) and re-verified on API 34. Helper version was 14 then; see `HELPER_VERSION` for the current one.
 - The old `ic_snap` drawable is still used by the one-shot tile and the screenshot notification.
 
 ## Ideas (none approved)
@@ -274,3 +270,15 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - **Learned:** Android's full-screen hint takes focus from the demo app, so set `immersive_mode_confirmations confirmed` or `isTopWindowSecure()` is false. `sendevent` is blocked on the OPPO; `input keycombination -t 300 KEYCODE_POWER KEYCODE_VOLUME_DOWN` works. Marker text sent with `log` must not contain "screenshot".
 - **On the OPPO:** check that nothing else (a NoOff alarm, for example) is in front before tapping, and restart Shizuku if a test stops it. Delete only capture files the test itself created.
 - **Open question for the owner:** two Brave captures at 19:30:58 and 19:31:03; one screenshot or two? Not answered. Unverified on other brands: Samsung, Xiaomi, Pixel hardware.
+
+### 2026-12-22 (one trigger rule for every brand, fast presses)
+- **Brave question answered:** the owner took several screenshots, so there is no duplicate bug. Repeat on the OPPO (v0.1.1, helper v15, three-finger swipe in Brave): about 6 presses gave 4 captures (20:17:53, 20:18:03, 20:18:10, 20:18:15). The presses at 20:17:56 and 20:17:58 reached the log and were dropped by the helper's 3 s cooldown and/or the watcher's 4 s ignore window after a capture (`lastCaptureAt`). **The owner noticed: fast presses are ignored.** Plan: shorten both once only real screenshot lines trigger.
+- One OPPO screenshot writes its lines within about 0.3 s, starting with a `preload` request about 0.2 s before the real one (`Source=ThreeFingers`). The OPPO now reports API 37, not 36.
+- `rec.sh` now waits for load below 4, takes a throwaway screenshot and stops with INVALID if no file appears.
+- **Recordings valid on API 34, 35, 36 and 37** (one emulator at a time, screenshot file confirmed): `Screenshot: Processing screenshot data` appears exactly once per screenshot on all four. `ActivityManager: freezing ... com.android.systemui:screenshot` follows about 17 s later and was what caused the extra captures.
+- **Code changed:** one trigger pattern for every brand, in `LogcatWatcher.TRIGGER`; the OPPO-only check in `CaptureService` is gone because the pattern now does that job. Helper v17 (v16 was only on the OPPO for one test), cooldown 3 s to 1.5 s, and the watcher's 4 s ignore window after a capture removed. Samsung and other brands that log none of these lines only trigger from power + volume down.
+- `test.sh <serial>` sets up Shizuku, the release APK and the demo app on an emulator and counts captures.
+- **Second bug, stock Android:** a press within about 5 s of the previous one was skipped as "not secure", because the screenshot preview (`ScreenshotUI`, `ScreenshotAnimation`) holds `mCurrentFocus`. `isTopWindowSecure()` now uses `mFocusedApp` while such a window has focus.
+- **Results, final build.** API 34, 35, 36, 37 emulators, each: 1 screenshot gave 1 capture, 0 more in the next 36 s, 3 opens of a protected app gave 0, 2 presses about 2.6 s apart gave 2. OPPO: 1 gave 1, 0 more in 20 s, 4 opens gave 0, 5 presses about 2.1 s apart gave 5. Test captures were deleted from the OPPO.
+- **Test traps:** (1) after Shizuku restarts, bring the app to the front again or it stays on "Waiting"; `test.sh` now does this and stops with INVALID if the helper is not running. (2) On API 37 `pm grant` was not enough: tap Allow in the app, then "Allow all the time". (3) An adb drop on the PC lost one OPPO press; run press loops inside one `adb shell`.
+- Not tested: hand-pressed buttons, presses closer than 2 s (under 1.5 s they are dropped on purpose), Android 12-13 with the new rule, Samsung, Xiaomi with the new rule, Pixel hardware.

@@ -529,8 +529,16 @@ class CaptureService : ICaptureService.Stub() {
 
     override fun isTopWindowSecure(): Boolean {
         val focusOutput = runDumpsys("dumpsys", "window") ?: return false
-        val focusedPackage = Regex("mCurrentFocus=Window\\{\\S+ \\S+ ([^/}\\s]+)")
+        val focusedWindow = Regex("mCurrentFocus=Window\\{\\S+ \\S+ ([^/}\\s]+)")
             .find(focusOutput)?.groupValues?.get(1) ?: return false
+        // Stock Android gives its screenshot preview (ScreenshotUI, ScreenshotAnimation) focus for some
+        // seconds; the app the user is capturing is then the focused app underneath it.
+        val focusedPackage = if (focusedWindow.startsWith("Screenshot")) {
+            Regex("mFocusedApp=ActivityRecord\\{\\S+ \\S+ ([^/}\\s]+)")
+                .find(focusOutput)?.groupValues?.get(1) ?: return false
+        } else {
+            focusedWindow
+        }
 
         val windowsOutput = runDumpsys("dumpsys", "window", "windows") ?: return false
         // Split into window blocks so a "fl=" line from another window cannot be misattributed.
@@ -586,7 +594,6 @@ class CaptureService : ICaptureService.Stub() {
 
         thread(name = "logcat-watcher") {
             val matcher = runCatching { Regex(grepPattern) }.getOrNull()
-            val oplusDevice = android.os.Build.MANUFACTURER.lowercase() in OPLUS_BRANDS
             try {
                 logcat.inputStream.bufferedReader().useLines { lines ->
                     for (line in lines) {
@@ -614,9 +621,6 @@ class CaptureService : ICaptureService.Stub() {
                         ) continue
                         // -e filters most lines, but re-check so headers or unrelated lines never trigger.
                         if (matcher != null && !matcher.containsMatchIn(line)) continue
-                        // ColorOS mentions screenshots in many unrelated lines, so there the line must
-                        // record a screenshot being taken, not just contain the word.
-                        if (oplusDevice && !OPLUS_SCREENSHOT_TAKEN.containsMatchIn(line)) continue
                         // -v uid format: <date> <time> <uid|name> <pid> <tid> <prio> <tag>: <message>
                         val uid = line.trim().split(Regex("\\s+")).getOrNull(2) ?: "?"
                         android.util.Log.i("SecureSnap", "log trigger: " + line.trim().take(240))
@@ -681,15 +685,13 @@ class CaptureService : ICaptureService.Stub() {
 
     companion object {
         /** Bump whenever this file changes; Shizuku keeps the old helper across app updates otherwise. */
-        const val HELPER_VERSION = 15
-
-        /** Brands that share the ColorOS screenshot service. */
-        private val OPLUS_BRANDS = setOf("oppo", "realme", "oneplus")
-        private val OPLUS_SCREENSHOT_TAKEN = Regex("takeScreenshot|start screenshot|SCREEN_SHOT")
+        const val HELPER_VERSION = 17
 
         private const val INTERNAL_CLASS = "android.window.ScreenCaptureInternal"
         private const val PARAMS_CLASS = "android.window.ScreenCapture\$ScreenCaptureParams"
-        private const val TRIGGER_COOLDOWN_MS = 3000L
+        // One screenshot writes several lines (and the key combo) within about half a second. Keep this
+        // short: it also drops real screenshots taken in quick succession.
+        private const val TRIGGER_COOLDOWN_MS = 1500L
         private const val KEY_COMBO_MS = 700L
     }
 }

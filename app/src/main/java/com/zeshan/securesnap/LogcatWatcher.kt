@@ -11,7 +11,6 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
-import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +39,6 @@ class LogcatWatcher : Service() {
     private var watchJob: Job? = null
     private var listening = false
     @Volatile private var capturing = false
-    @Volatile private var lastCaptureAt = 0L
 
     private val binderReceived = Shizuku.OnBinderReceivedListener { scope.launch { refresh() } }
     private val binderDead = Shizuku.OnBinderDeadListener { scope.launch { refresh() } }
@@ -137,14 +135,7 @@ class LogcatWatcher : Service() {
 
     private suspend fun onScreenshotDetected(svc: ICaptureService) {
         if (capturing) return
-        // A save can itself produce matching log lines (media scanner, notification). Never let
-        // one capture immediately trigger another; this is a safety net behind the helper filter.
-        if (SystemClock.elapsedRealtime() - lastCaptureAt < 4_000) {
-            Log.i(TAG, "Ignoring trigger shortly after a capture")
-            return
-        }
         capturing = true
-        var attempted = false
         try {
             val secure = withContext(Dispatchers.IO) { runCatching { svc.isTopWindowSecure }.getOrDefault(false) }
             if (!secure) {
@@ -152,13 +143,11 @@ class LogcatWatcher : Service() {
                 return
             }
             delay(300)
-            attempted = true
             SnapNotifier.show(applicationContext, SnapClient.snap(applicationContext))
         } catch (e: Exception) {
             Log.e(TAG, "auto-capture failed", e)
         } finally {
             capturing = false
-            if (attempted) lastCaptureAt = SystemClock.elapsedRealtime()
         }
     }
 
@@ -231,10 +220,12 @@ class LogcatWatcher : Service() {
             "root", "system", "shell", "radio", "graphics", "media", "audioserver", "cameraserver",
             "bluetooth", "wifi", "nfc", "keystore", "netd", "zygote", "surfaceflinger", "installd", "logd",
         )
-        // Extended regex for logcat -e, matched on every tag. OPPO logs SCREEN_SHOT, Xiaomi logs GlobalScreenshot,
-        // AOSP/Pixel and most others log a Screenshot class; Samsung also has SmartCapture. The helper also
-        // reports the power + volume-down key combo, so brands that log nothing readable still work.
-        private const val TRIGGER = "SCREEN_SHOT|SCREENSHOT|[Ss]creen[Ss]hot|[Ss]martCapture"
+        // Extended regex for logcat -e, matched on every tag. Each part must record a screenshot being taken;
+        // never match the bare word "screenshot", because every brand also logs it for other reasons.
+        // Stock Android 14-17: "Processing screenshot data", once per screenshot. OPPO: takeScreenshot,
+        // start screenshot, SCREEN_SHOT. Xiaomi: takeScreenshot. The helper also reports the
+        // power + volume-down key combo, so brands that log none of these still work with the buttons.
+        private const val TRIGGER = "Processing screenshot data|takeScreenshot|start screenshot|SCREEN_SHOT"
         private const val ACTION_STOP = "com.zeshan.securesnap.STOP_WATCHER"
         private const val CHANNEL_ID = "watcher"
         private const val NOTIFICATION_ID = 2
