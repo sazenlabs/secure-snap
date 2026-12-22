@@ -586,6 +586,7 @@ class CaptureService : ICaptureService.Stub() {
 
         thread(name = "logcat-watcher") {
             val matcher = runCatching { Regex(grepPattern) }.getOrNull()
+            val oplusDevice = android.os.Build.MANUFACTURER.lowercase() in OPLUS_BRANDS
             try {
                 logcat.inputStream.bufferedReader().useLines { lines ->
                     for (line in lines) {
@@ -607,10 +608,15 @@ class CaptureService : ICaptureService.Stub() {
                             line.contains("SensorFeature", true) ||
                             line.contains("screenshot_info", true) ||
                             line.contains("ImeScreenshot", true) ||
+                            // ColorOS logs this on every switch between the home screen and an app.
+                            line.contains("WallpaperController", true) ||
                             line.contains(".screenshot", true)
                         ) continue
                         // -e filters most lines, but re-check so headers or unrelated lines never trigger.
                         if (matcher != null && !matcher.containsMatchIn(line)) continue
+                        // ColorOS mentions screenshots in many unrelated lines, so there the line must
+                        // record a screenshot being taken, not just contain the word.
+                        if (oplusDevice && !OPLUS_SCREENSHOT_TAKEN.containsMatchIn(line)) continue
                         // -v uid format: <date> <time> <uid|name> <pid> <tid> <prio> <tag>: <message>
                         val uid = line.trim().split(Regex("\\s+")).getOrNull(2) ?: "?"
                         android.util.Log.i("SecureSnap", "log trigger: " + line.trim().take(240))
@@ -675,7 +681,11 @@ class CaptureService : ICaptureService.Stub() {
 
     companion object {
         /** Bump whenever this file changes; Shizuku keeps the old helper across app updates otherwise. */
-        const val HELPER_VERSION = 14
+        const val HELPER_VERSION = 15
+
+        /** Brands that share the ColorOS screenshot service. */
+        private val OPLUS_BRANDS = setOf("oppo", "realme", "oneplus")
+        private val OPLUS_SCREENSHOT_TAKEN = Regex("takeScreenshot|start screenshot|SCREEN_SHOT")
 
         private const val INTERNAL_CLASS = "android.window.ScreenCaptureInternal"
         private const val PARAMS_CLASS = "android.window.ScreenCapture\$ScreenCaptureParams"
