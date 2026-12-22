@@ -87,7 +87,7 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - **Not yet tested**: the 2026-11-07 UI pass (Watcher card, failure/compatibility card, in-app viewer) has been compiled but not run on a device; also a real hardware-button screenshot on a protected app with the current build (simulated `input keyevent 120` does not write the trigger line, but does fire the new key-combo trigger via `getevent`); the home-screen widget; a real reboot (auto-resume and Shizuku start on boot); a Shizuku fork or Sui; the OPPO after the 2026-11-03 trigger changes; the physical power+volume-down combo on any device.
 - **Android 13 and older cannot capture protected screens** (verified 2026-11-03 on the POCO and 2026-11-07 on a stock API 33 emulator). SurfaceFlinger refuses to put a visible secure layer into a screenshot unless the *calling* uid is 1000/1003 or holds `android.permission.CAPTURE_BLACKOUT_CONTENT` (protectionLevel `signature`, declared by `android`). The shell user that Shizuku runs as (uid 2000) and the app itself can never hold it. **Root (uid 0) is not on that allowlist either** (checked in AOSP 12/13 `SurfaceFlinger.cpp`), and Android 12-13 expose no `IWindowManager.captureDisplay` proxy (checked `IWindowManager.aidl` in 12.0, 12.1, 13.0 and 13 QPR). Android 14+ works only because the capture is routed through `WindowManagerService.captureDisplay`, which system_server (uid 1000) executes. The only ways on 12-13 are an OS-level module that removes FLAG_SECURE (LSPosed/Magisk) or Android 14+. The app now says this in Settings and in the capture error.
 - `SnapTileService` (one-shot screenshot tile) is an older feature that still exists; `OverlayService` and the `SYSTEM_ALERT_WINDOW` permission were removed on 2026-11-07.
-- Version is 0.1.1 (versionCode 3). Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
+- Version is 0.1.1 (versionCode 4). Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
 - **Android 17 (API 37) is supported** (fixed 2026-11-07). The release renamed the capture API: `CaptureService` now builds `ScreenCaptureParams` (secure/protected policies both CAPTURE, `CAPTURE_MODE_NONE`) and calls `IWindowManager.screenCapture(params, IScreenCaptureCallback)` through the `ServiceManager` binder, with a `Proxy` implementing the callback interface and a real `Binder` behind it. The result is decoded as `ScreenCaptureResult` and converted with `Bitmap.wrapHardwareBuffer`. The 14-16 `CaptureArgs`/`captureDisplay` path is unchanged. Verified on API 37 (98.8% of the capture matched the secure target) and re-verified on API 34. Helper version is now 14.
 - The old `ic_snap` drawable is still used by the one-shot tile and the screenshot notification.
 
@@ -239,10 +239,11 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - Not tested: a hand-pressed screenshot, another protected app, realme and OnePlus.
 - At the owner's request this replaced the first v0.1.1 release (versionCode 2) on GitHub instead of becoming 0.1.2.
 
-### 2026-12-22 (home and Settings redesign, not released)
+### 2026-12-22 (home and Settings redesign, v0.1.1 reissued as versionCode 4)
 - Rebuilt both screens from mockups the owner approved. The old "Capture this screen" captured Secure Snap itself, so it is now a cancellable 5-second delay. No option was removed; Triggers moved inside How it works.
 - Owner feedback applied: smaller gap above the captures, and "Not watching yet" next to a switch that is on became "Waiting for Shizuku" with the reason.
 - Previews use `FilterQuality.High`; card text uses `onSurface` because the dynamic `on…Container` colours were too pale.
 - Tested on the OPPO: watching on, off and waiting; Shizuku stopped and restarted; 5-second capture after switching apps, and cancelling it; setup complete and incomplete; one real screenshot gave one capture. The owner also has captures of a Brave private tab taken today.
-- Not tested: dark theme, Android 12-13 layout, the Needs permission state. The grid shows only the 6 newest captures although the heading counts all; the viewer pages through all of them.
-- The version is still 0.1.1 (versionCode 3) locally, so it must be raised or the release replaced before publishing.
+- Dark theme checked on the OPPO (home with watching on, top of Settings).
+- Not tested: Android 12-13 layout, the Needs permission state. The grid shows only the 6 newest captures although the heading counts all; the viewer pages through all of them.
+- At the owner's request this replaced the v0.1.1 release (versionCode 3) on GitHub.
