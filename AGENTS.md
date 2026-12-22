@@ -17,11 +17,11 @@ Owner: Zeshan. Personal tool. **Not for Google Play** (see Decisions).
 - Manifest: `E:/Secure Snap/1 Code/app/src/main/AndroidManifest.xml`
 - AIDL: `E:/Secure Snap/1 Code/app/src/main/aidl/com/zeshan/securesnap/ICaptureService.aidl`
 - Built APK: `E:/Secure Snap/1 Code/app/build/outputs/apk/debug/securesnap-<versionName>-debug.apk`
-- Git repo, private on GitHub: https://github.com/Sadloif/secure-snap (branch `main`). Commit and push normally with `git -C "E:/Secure Snap/1 Code" ...`.
+- Git repo, **public** on GitHub: https://github.com/sazenlabs/secure-snap (branch `main`; moved from Sadloif/secure-snap). Releases carry the signed release APK. Commit and push normally with `git -C "E:/Secure Snap/1 Code" ...`.
 
 ## Build and install (Windows, offline)
 
-Gradle works only offline: the cache has no Coil and no navigation-compose. Do not add dependencies that are not cached.
+Build offline when possible. Do not add dependencies. Gradle deletes cached libraries unused for about 30 days; if `--offline` reports "No cached version available", run the same build once without `--offline` to restore the pinned versions (needed on 2026-12-22).
 
 PowerShell:
 ```
@@ -87,7 +87,7 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - **Not yet tested**: the 2026-11-07 UI pass (Watcher card, failure/compatibility card, in-app viewer) has been compiled but not run on a device; also a real hardware-button screenshot on a protected app with the current build (simulated `input keyevent 120` does not write the trigger line, but does fire the new key-combo trigger via `getevent`); the home-screen widget; a real reboot (auto-resume and Shizuku start on boot); a Shizuku fork or Sui; the OPPO after the 2026-11-03 trigger changes; the physical power+volume-down combo on any device.
 - **Android 13 and older cannot capture protected screens** (verified 2026-11-03 on the POCO and 2026-11-07 on a stock API 33 emulator). SurfaceFlinger refuses to put a visible secure layer into a screenshot unless the *calling* uid is 1000/1003 or holds `android.permission.CAPTURE_BLACKOUT_CONTENT` (protectionLevel `signature`, declared by `android`). The shell user that Shizuku runs as (uid 2000) and the app itself can never hold it. **Root (uid 0) is not on that allowlist either** (checked in AOSP 12/13 `SurfaceFlinger.cpp`), and Android 12-13 expose no `IWindowManager.captureDisplay` proxy (checked `IWindowManager.aidl` in 12.0, 12.1, 13.0 and 13 QPR). Android 14+ works only because the capture is routed through `WindowManagerService.captureDisplay`, which system_server (uid 1000) executes. The only ways on 12-13 are an OS-level module that removes FLAG_SECURE (LSPosed/Magisk) or Android 14+. The app now says this in Settings and in the capture error.
 - `SnapTileService` (one-shot screenshot tile) is an older feature that still exists; `OverlayService` and the `SYSTEM_ALERT_WINDOW` permission were removed on 2026-11-07.
-- Version is 0.1.0. Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
+- Version is 0.1.1 (versionCode 2). Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
 - **Android 17 (API 37) is supported** (fixed 2026-11-07). The release renamed the capture API: `CaptureService` now builds `ScreenCaptureParams` (secure/protected policies both CAPTURE, `CAPTURE_MODE_NONE`) and calls `IWindowManager.screenCapture(params, IScreenCaptureCallback)` through the `ServiceManager` binder, with a `Proxy` implementing the callback interface and a real `Binder` behind it. The result is decoded as `ScreenCaptureResult` and converted with `Bitmap.wrapHardwareBuffer`. The 14-16 `CaptureArgs`/`captureDisplay` path is unchanged. Verified on API 37 (98.8% of the capture matched the secure target) and re-verified on API 34. Helper version is now 14.
 - The old `ic_snap` drawable is still used by the one-shot tile and the screenshot notification.
 
@@ -224,4 +224,9 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - The two captures on the OPPO that looked "automatic" were the app's own Home screen; they are what the watcher saves when the user presses the screenshot buttons on the app itself, whose window is FLAG_SECURE. They are not looped. Settings → Privacy → Allow screenshots makes the system screenshot work normally and the watcher then skips its own window.
 - The handwritten-looking UI in that capture is the phone's ColorOS system font, not an app font.
 
-
+### 2026-12-22 (v0.1.1): Watch switch stuck off
+- Symptom on the OPPO: tapping "Watch for screenshots" while off did nothing and showed "Watching stopped". `toggleWatcher` used `enabled` captured during composition; Compose treats successive `::toggleWatcher` references as equal and keeps the first, so the handler acted on a stale value. It now reads `LogcatWatcher.isEnabled()` at tap time. **Do not read composition-time values inside local functions passed as `::name`.**
+- `saveSelected` / `deleteSelected` in Recent Captures had the same pattern; they now read the selection through state.
+- Tested on the OPPO with the release APK installed over 0.1.0: six switch taps in a row, each changing the switch, title, message and service correctly, starting with watching left on; Save to gallery and Delete on a throwaway capture.
+- Also reported: Shizuku shown as Connected while stopped. Not reproduced on 0.1.0: killing the Shizuku server with the app open or in the background showed "Not running". No change made. Starting Shizuku while Secure Snap is already in front shows "Not running" until the app is left and reopened, because the server sends its binder when the app next comes to the front.
+- Not tested: a real button screenshot of a protected app, reboot, widget.

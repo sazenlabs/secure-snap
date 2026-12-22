@@ -103,6 +103,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -229,11 +230,15 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
     val stoppedLabel = stringResource(R.string.watcher_stopped)
 
     fun toggleWatcher() {
-        if (enabled) LogcatWatcher.stop(context) else LogcatWatcher.start(context)
+        // Read the stored choice at tap time. Compose treats every ::toggleWatcher reference as equal
+        // and keeps the first one, so a value captured during composition goes stale.
+        val wasEnabled = LogcatWatcher.isEnabled(context)
+        if (wasEnabled) LogcatWatcher.stop(context) else LogcatWatcher.start(context)
+        onChanged()
         scope.launch {
             delay(300)
             onChanged()
-            snackbar.showSnackbar(if (enabled) stoppedLabel else startedLabel)
+            snackbar.showSnackbar(if (wasEnabled) stoppedLabel else startedLabel)
         }
     }
 
@@ -699,15 +704,18 @@ private fun RecentCaptures(
         selected = selected.intersect(live)
     }
 
-    val selectedItems = captures.filter { selected.contains(it.uri.toString()) }
-    val canSave = selectedItems.any { !CaptureStore.isGallery(it.uri) }
+    // Read through state, not a captured list: the ::saveSelected/::deleteSelected references
+    // handed to the buttons outlive the composition that created them.
+    val currentCaptures by rememberUpdatedState(captures)
+    fun selectedItems() = currentCaptures.filter { selected.contains(it.uri.toString()) }
+    val canSave = selectedItems().any { !CaptureStore.isGallery(it.uri) }
 
     fun toggle(uri: String) {
         selected = if (selected.contains(uri)) selected - uri else selected + uri
     }
 
     fun saveSelected() {
-        val items = selectedItems.filter { !CaptureStore.isGallery(it.uri) }
+        val items = selectedItems().filter { !CaptureStore.isGallery(it.uri) }
         if (items.isEmpty()) return
         scope.launch {
             var moved = 0
@@ -726,7 +734,7 @@ private fun RecentCaptures(
     }
 
     fun deleteSelected() {
-        val items = selectedItems
+        val items = selectedItems()
         if (items.isEmpty()) return
         scope.launch {
             var deleted = 0

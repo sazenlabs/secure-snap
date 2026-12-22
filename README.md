@@ -24,7 +24,7 @@ The app is local-only: no network permission, no accounts, no analytics.
 
 ## Install
 
-1. Download `securesnap-<version>-release.apk` from [Releases](https://github.com/Sadloif/secure-snap/releases).
+1. Download `securesnap-<version>-release.apk` from [Releases](https://github.com/sazenlabs/secure-snap/releases).
 2. Allow installing unknown apps for your browser or file manager, then open the APK.
 3. Install and open **Secure Snap**.
 
