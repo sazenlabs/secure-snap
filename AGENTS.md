@@ -3,6 +3,20 @@
 Read this file first. It is the only handover. Do not create other handover files.
 **After every task, add an entry to the History log at the bottom** (date, what changed, what was tested on a real phone, what is left).
 
+## Current state (2026-12-22)
+
+- v0.1.1 (versionCode 4) is public at sazenlabs/secure-snap and is the same build as on the OPPO. It works there; the watcher was left on.
+- **Open bug, stock Android only:** extra unwanted captures 10-20 s after a real screenshot. The owner said "Fix it". No code has been changed for it yet.
+- Local `main` is ahead of GitHub by documentation-only commits.
+
+## Next steps
+
+1. Get valid recordings of a real screenshot on API 34, 35, 36 and 37 with the tools in `E:/Secure Snap/_trigger-test` (see the last history entry).
+2. In `CaptureService.kt` (`watchLogcat`, `OPLUS_SCREENSHOT_TAKEN`), require a line that records a screenshot being taken on every brand, not just OPPO. Raise `HELPER_VERSION` to 16.
+3. Test on each API level: one screenshot in `demo-secure.apk` gives exactly 1 capture and nothing more for 40 s; opening apps gives 0. Then repeat the same test on the OPPO.
+4. Update this file, commit, then ask the owner whether to replace the 0.1.1 release again (they prefer that over a new version number; raise versionCode to 5).
+5. Remove `E:/AndroidAvd-snaptest` when finished (temporary emulators made for this).
+
 ## What the app is
 
 Android app that screenshots screens other apps protect with FLAG_SECURE (banking, streaming, view-once chats).
@@ -251,3 +265,12 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 ### 2026-12-22 (website screenshots; bug found on stock Android)
 - 13 clean screenshots in `E:/Secure Snap/Website screenshots`, taken on a throwaway API 36 emulator (`-read-only`) with fictional sample captures, so no personal content.
 - **Open bug, stock Android only (not OPPO):** the broad log trigger also matches lines written after a screenshot, such as `ActivityManager: freezing … com.android.systemui:screenshot` (uid 1000) about 10-20 s later. With a protected screen in front this saves extra captures nobody asked for. Seen on the API 36 Google emulator with v0.1.1. The strict `takeScreenshot|start screenshot|SCREEN_SHOT` check only covers OPPO/realme/OnePlus; stock Android logs `Screenshot: Processing screenshot data` for a real one.
+
+### 2026-12-22 (handover: stock Android false trigger, in progress)
+- Done today, details in the entries above: switch fix, OPPO unwanted-capture fix, new home and Settings screens, 0.1.1 reissued twice, 13 website screenshots.
+- **Evidence, API 36 Google emulator, v0.1.1.** Lines a real screenshot writes, tag `Screenshot`, uid of SystemUI: `Processing screenshot data`, `Executing screenshot for display 0`, `Screenshot request: ScreenshotData(...)`; also `PolicyRequestProcessor: Capturing screenshot: CaptureParameters(...)`. Lines that caused or could cause false captures: `ActivityManager: freezing <pid> com.android.systemui:screenshot` (uid 1000, 10-20 s later), `CoreBackPreview: Window{... ScreenshotUI}`, `InputMonitorCompat: Input monitor (Screenshot-disp0)`, `ScreenshotActionsGoogle`, `Screenshot: Saved screenshot`.
+- **Tools**, in `E:/Secure Snap/_trigger-test` (outside the repo): `mkavd.py` made the profiles s34, s35, s36, s37 in `E:/AndroidAvd-snaptest`; `emu.sh <34|35|36|37> <port>` starts one headless; `rec.sh emulator-<port> <name>` installs `demo-secure.apk` (fictional FLAG_SECURE screens, `--es p wallet|ticket|notes|video`), takes screenshots and saves `rec-<name>.log`; `ui.sh` and `lib.sh` are UI helpers. `lib.sh` still sources `$B/ui.sh`, so set `B` to that folder first.
+- **Dead ends:** `rec-a34.log` and `rec-a36.log` are not valid: two fresh emulators at once were still too busy (load 18-36), no screenshot file was written, and `ScreenshotHelper` timed out. Run one emulator at a time, wait until `uptime` load is below about 4, take one throwaway screenshot, and check that a file appears in `/sdcard/Pictures/Screenshots` before recording. Extending the ignore list line by line was rejected on the OPPO for the same reason: the next stray line breaks it again.
+- **Learned:** Android's full-screen hint takes focus from the demo app, so set `immersive_mode_confirmations confirmed` or `isTopWindowSecure()` is false. `sendevent` is blocked on the OPPO; `input keycombination -t 300 KEYCODE_POWER KEYCODE_VOLUME_DOWN` works. Marker text sent with `log` must not contain "screenshot".
+- **On the OPPO:** check that nothing else (a NoOff alarm, for example) is in front before tapping, and restart Shizuku if a test stops it. Delete only capture files the test itself created.
+- **Open question for the owner:** two Brave captures at 19:30:58 and 19:31:03; one screenshot or two? Not answered. Unverified on other brands: Samsung, Xiaomi, Pixel hardware.
