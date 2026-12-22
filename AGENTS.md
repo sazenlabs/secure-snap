@@ -333,3 +333,8 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - After publishing: the downloaded APK matched the tested file (SHA-256 starts `3ba664f0`). `Website brief.md` updated; `_trigger-test/test.sh` and `oppo.sh` now point at the 0.1.2 APK, so change the name there for the next version.
 - The 11 unpushed commits were combined into one before pushing. The originals are in the local branch `local-backup-0.1.2`; **never push it**, it holds private details. Delete it when the owner agrees.
 - The Hulu-type message has still not been seen on a phone, and other brands may stay silent on refused screenshots.
+
+### 2026-12-23 (website page live)
+- https://sazen.net/labs/secure-snap/ is published from `E:/Secure Snap/Website brief.md`, updated to 0.1.2, with 8 of the 13 screenshots and the launcher icon converted from the app's vector files.
+- Differs from the brief on the owner's order: the headline is "Keep a copy of your own protected screens", there is a "Use it responsibly" section, and the tested-phones answer says Samsung, Pixel and Xiaomi have not been tested yet. Added: apps that need Developer options off cannot be captured without root (this also stops Shizuku), and protected video cannot be captured.
+- The brief still has the old headline and a blank address. When a version is released, update the version and size line near the end of the page.
