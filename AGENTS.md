@@ -10,8 +10,7 @@ Read this file first. It is the only handover. Do not create other handover file
 
 ## Next steps
 
-1. Remove `E:/AndroidAvd-snaptest` once no more emulator tests are needed (temporary emulators made for this; ask the owner first).
-2. Ask the owner to try hand-pressed screenshots; Samsung, Xiaomi and Pixel hardware are untested with the new rule.
+1. Ask the owner to try hand-pressed screenshots; Samsung, Xiaomi and Pixel hardware are untested with the new rule.
 
 ## What the app is
 
@@ -283,3 +282,4 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - **Test traps:** (1) after Shizuku restarts, bring the app to the front again or it stays on "Waiting"; `test.sh` now does this and stops with INVALID if the helper is not running. (2) On API 37 `pm grant` was not enough: tap Allow in the app, then "Allow all the time". (3) An adb drop on the PC lost one OPPO press; run press loops inside one `adb shell`.
 - Not tested: hand-pressed buttons, presses closer than 2 s (under 1.5 s they are dropped on purpose), Android 12-13 with the new rule, Samsung, Xiaomi with the new rule, Pixel hardware.
 - At the owner's request this replaced the v0.1.1 release (versionCode 4) on GitHub as versionCode 5; the `v0.1.1` tag moved to the new commit. Checked on the OPPO first: 1 gave 1, 0 more in 18 s, 3 opens gave 0, 3 fast presses gave 3.
+- The owner deleted `E:/AndroidAvd-snaptest` (the four test emulators, 19 GB); confirmed gone. `mkavd.py` in `E:/Secure Snap/_trigger-test` recreates them; the system images in `E:/Studio` were kept.
