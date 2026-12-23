@@ -17,7 +17,7 @@ class SnapActivity : Activity() {
         val app = applicationContext
         scope.launch {
             delay(700)
-            SnapNotifier.show(app, SnapClient.snap(app))
+            SnapNotifier.show(app, SnapClient.snap(app, "tile"))
         }
         finish()
     }

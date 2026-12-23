@@ -107,6 +107,9 @@
     <string name="about_source">Source code and feedback</string>
     <string name="about_source_value">GitHub</string>
     <string name="about_source_url" translatable="false">https://github.com/sazenlabs/secure-snap</string>
+    <string name="about_licence">Licence</string>
+    <string name="about_licence_value">GPL-3.0</string>
+    <string name="about_licence_url" translatable="false">https://github.com/sazenlabs/secure-snap/blob/main/LICENSE</string>
     <string name="about_no_browser">No browser found to open this link</string>
     <string name="about_responsible_title">Use responsibly</string>
     <string name="about_responsible_text">Secure Snap is for saving your own information, such as your own accounts, tickets and records. Apps block screenshots for a reason, so respect other people\'s privacy, the terms of the apps you use, and the law where you live. You are responsible for what you capture. The app comes with no warranty.</string>
@@ -115,6 +118,47 @@
     <string name="about_min_android_value">12</string>
     <string name="about_supported">Supported</string>
     <string name="about_android12_note">Android 12-13 refuse secure layers for every non-system uid, including root. Use Android 14+, or an LSPosed/Magisk module that removes FLAG_SECURE.</string>
+
+    <!-- Diagnostic report -->
+    <string name="settings_feedback">Feedback</string>
+    <string name="settings_feedback_detail">Something not working? Create a report and send it by email or any other app.</string>
+    <string name="settings_logging_on">Logging is on.</string>
+    <string name="action_create_report">Create report</string>
+    <string name="action_report">Report</string>
+    <string name="report_title">Secure Snap report</string>
+    <string name="report_intro">Pick what went wrong and follow the steps under it. The report never includes your pictures or what was on the screen, and nothing is sent until you send it yourself.</string>
+    <string name="report_question">What went wrong?</string>
+    <string name="report_problem_black">The picture is black</string>
+    <string name="report_problem_nothing">No picture was saved</string>
+    <string name="report_problem_error">I got an error message</string>
+    <string name="report_problem_unwanted">It took a picture I didn\'t ask for</string>
+    <string name="report_problem_other">Something else, or just feedback</string>
+    <string name="report_steps_black">1. Tap Start logging below.\n2. Open the app that gives a black picture and take a screenshot the way you normally do.\n3. Come back here, tap Capture in 5 seconds, return to the same screen and wait.\n4. Look at both pictures and write below which one was black.\n5. Turn on Include app names if you are fine with sharing the app\'s name, then send the report.</string>
+    <string name="report_steps_nothing">1. Check that the home screen says Watching is on.\n2. Tap Start logging below.\n3. Open the app and press power + volume down.\n4. If you normally swipe or use another way, do that too.\n5. Come back here, tap Capture in 5 seconds, return to the same screen and wait.\n6. Come back here and send the report.</string>
+    <string name="report_steps_error">1. Tap Start logging below.\n2. Do the same thing again until the error appears.\n3. Come back here, tap Capture in 5 seconds, return to the same screen and wait.\n4. Come back here and send the report. The error text is included.</string>
+    <string name="report_steps_unwanted">1. Tap Start logging below.\n2. Use your phone as you did when it happened, without taking screenshots yourself.\n3. When an unwanted picture appears, come back here.\n4. Write below what you were doing, then send the report.</string>
+    <string name="report_steps_other">For feedback or an idea, write it below and send. Logging is not needed.\n\nFor a problem, tap Start logging below, make it happen again, then come back here and send the report.</string>
+    <string name="report_note">Tell us more (optional)</string>
+    <string name="report_names_title">Include app names</string>
+    <string name="report_names_detail">Shows which apps you captured. When off, they appear as app1, app2.</string>
+    <string name="report_preview">What will be sent</string>
+    <string name="logging_off_title">Logging is off</string>
+    <string name="logging_off_body">Nothing is being recorded. Start it before you repeat the problem. The Capture in 5 seconds button appears here once logging is on.</string>
+    <string name="logging_on_title">Logging is on</string>
+    <string name="logging_on_body">Repeat the problem now, following the steps above. Please avoid screens with private details. Logging stays on until you stop it.</string>
+    <string name="action_start_logging">Start logging</string>
+    <string name="action_stop_logging">Stop logging</string>
+    <string name="action_restart_logging">Start again</string>
+    <string name="action_delete_log">Delete log</string>
+    <string name="logging_stopped_title">Logging is stopped</string>
+    <string name="logging_stopped_body">Nothing more is recorded. The log is ready to send with the buttons at the bottom. Start again replaces it.</string>
+    <string name="report_names_hint">Including the app name helps us test that app.</string>
+    <string name="report_loading">Collecting details…</string>
+    <string name="report_copy">Copy</string>
+    <string name="report_copied">Report copied</string>
+    <string name="report_email">Email</string>
+    <string name="report_no_email">No email app found. Use Copy or Share instead.</string>
+    <string name="feedback_email" translatable="false">securesnap@sazen.net</string>
 
     <!-- Theme -->
     <string name="theme_system">Follow phone</string>

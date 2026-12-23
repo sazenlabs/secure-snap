@@ -112,7 +112,13 @@ class LogcatWatcher : Service() {
                                     val uid = line.trim().split(Regex("\\s+")).getOrNull(1)
                                     if (uid != "shell" && uid != "2000") {
                                         lastRefusedAt = SystemClock.elapsedRealtime()
+                                        Diagnostics.log(applicationContext, "phone refused its own screenshot")
                                     }
+                                    continue
+                                }
+                                if (line.startsWith("SNAP_KEYS")) {
+                                    Diagnostics.log(applicationContext, "power + volume down pressed")
+                                    Diagnostics.keepPhoneLog(applicationContext, svc)
                                     continue
                                 }
                                 if (line.startsWith("SNAP_TRIGGER")) {
@@ -124,9 +130,12 @@ class LogcatWatcher : Service() {
                                     // screenshot services) are trusted.
                                     if (source == "log" && !isTrustedLogUid(applicationContext, uid)) {
                                         Log.i(TAG, "Ignoring log trigger from untrusted uid $uid")
+                                        Diagnostics.log(applicationContext, "trigger ignored: not from a system app, tag=${parts.getOrNull(3)}")
                                         continue
                                     }
                                     Log.i(TAG, "Trigger received ($source uid=$uid)")
+                                    Diagnostics.log(applicationContext, "trigger $source" + (parts.getOrNull(3)?.let { " tag=$it" } ?: ""))
+                                    Diagnostics.keepPhoneLog(applicationContext, svc)
                                     scope.launch { onScreenshotDetected(svc) }
                                 }
                             }
@@ -136,6 +145,7 @@ class LogcatWatcher : Service() {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "watch error", e)
+                    Diagnostics.log(applicationContext, "watcher error: ${e.javaClass.simpleName} ${e.message}")
                 }
                 // The pipe ended: Shizuku stopped (the dead listener takes over) or the helper restarted.
                 setState(this@LogcatWatcher, State.Waiting)
@@ -150,7 +160,11 @@ class LogcatWatcher : Service() {
         capturing = true
         val detectedAt = SystemClock.elapsedRealtime()
         try {
-            val secure = withContext(Dispatchers.IO) { runCatching { svc.isTopWindowSecure }.getOrDefault(false) }
+            val screen = withContext(Dispatchers.IO) {
+                runCatching { svc.inspectScreen() }.getOrElse { "secure=false reason=${it.javaClass.simpleName}" }
+            }
+            Diagnostics.logScreen(applicationContext, screen)
+            val secure = screen.startsWith("secure=true")
             if (!secure) {
                 Log.i(TAG, "Top window is not secure, skipping")
                 // DRM video is protected without FLAG_SECURE, so the phone's own screenshot fails and
@@ -166,6 +180,7 @@ class LogcatWatcher : Service() {
             SnapNotifier.show(applicationContext, SnapClient.snap(applicationContext))
         } catch (e: Exception) {
             Log.e(TAG, "auto-capture failed", e)
+            Diagnostics.log(applicationContext, "auto-capture failed: ${e.javaClass.simpleName}")
         } finally {
             capturing = false
         }
@@ -264,6 +279,7 @@ class LogcatWatcher : Service() {
         private fun setState(service: LogcatWatcher, new: State) {
             if (state == new) return
             state = new
+            Diagnostics.log(service, "watcher $new")
             service.getSystemService(NotificationManager::class.java).let {
                 if (new != State.Off) it.notify(NOTIFICATION_ID, service.buildNotification())
             }

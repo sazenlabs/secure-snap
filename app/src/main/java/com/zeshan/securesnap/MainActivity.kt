@@ -185,7 +185,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); refresh++ }
+    override fun onResume() {
+        super.onResume()
+        // Some phones kill the whole app when it leaves the recent apps; Android then does not restart
+        // the watcher, and the switch would say "on" with nothing watching. The user left it on, so resume.
+        if (!LogcatWatcher.running) LogcatWatcher.resumeIfEnabled(this)
+        refresh++
+    }
+
     override fun onDestroy() {
         Shizuku.removeRequestPermissionResultListener(permissionListener)
         Shizuku.removeBinderReceivedListener(binderReceived)
@@ -195,7 +202,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /** Time to switch to the app you want to capture. */
-private const val CAPTURE_DELAY_SECONDS = 5
+internal const val CAPTURE_DELAY_SECONDS = 5
 
 private enum class Screen { Home, Settings }
 
@@ -220,8 +227,13 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var showHelp by remember { mutableStateOf(false) }
+    var showReport by rememberSaveable { mutableStateOf(false) }
     var viewerStart by remember { mutableStateOf<Int?>(null) }
     val captures = rememberCaptureItems(context)
+    if (showReport) {
+        ReportScreen(onDismiss = { showReport = false })
+        return
+    }
     @Suppress("UNUSED_EXPRESSION") refreshKey
 
     val status = SnapClient.status()
@@ -277,6 +289,7 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
                     CaptureProblemCard(
                         failure = failure,
                         onHowToFix = { showHelp = true },
+                        onReport = { showReport = true },
                         onDismiss = {
                             CaptureStatus.dismiss(context)
                             onChanged()
@@ -342,6 +355,7 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
 private fun CaptureProblemCard(
     failure: CaptureStatus.Failure?,
     onHowToFix: () -> Unit,
+    onReport: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val content = MaterialTheme.colorScheme.onErrorContainer
@@ -370,6 +384,12 @@ private fun CaptureProblemCard(
                     onClick = onHowToFix,
                     colors = ButtonDefaults.textButtonColors(contentColor = content),
                 ) { Text(stringResource(R.string.action_how_to_fix)) }
+                if (failure != null) {
+                    TextButton(
+                        onClick = onReport,
+                        colors = ButtonDefaults.textButtonColors(contentColor = content),
+                    ) { Text(stringResource(R.string.action_report)) }
+                }
                 TextButton(
                     onClick = onDismiss,
                     colors = ButtonDefaults.textButtonColors(contentColor = content),
@@ -570,7 +590,7 @@ private fun StatusRow(label: String, detail: String?, ok: Boolean, value: String
 }
 
 @Composable
-private fun RadioMark(selected: Boolean) {
+internal fun RadioMark(selected: Boolean) {
     Box(
         Modifier
             .size(20.dp)
@@ -1304,6 +1324,7 @@ private fun SetupRow(number: Int, step: SetupStep, highlighted: Boolean) {
 @Composable
 private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMode) -> Unit, onChanged: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
+    var showReport by rememberSaveable { mutableStateOf(false) }
     var storageMode by remember { mutableStateOf(CaptureStore.mode(context)) }
     var allowScreenshots by remember { mutableStateOf(AppPrivacy.allowsOwnScreenshots(context)) }
     fun setAllowScreenshots(allow: Boolean) {
@@ -1312,6 +1333,11 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
         (context as? Activity)?.let { AppPrivacy.applyWindowFlags(it.window, allow) }
     }
     @Suppress("UNUSED_EXPRESSION") refreshKey
+    val scroll = rememberScrollState()
+    if (showReport) {
+        ReportScreen(onDismiss = { showReport = false })
+        return
+    }
     BackHandler(onBack = onBack)
 
     Scaffold(
@@ -1334,7 +1360,7 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -1461,6 +1487,26 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                 }
             }
 
+            SettingsSection(stringResource(R.string.settings_feedback)) {
+                var loggingOn by remember { mutableStateOf(Diagnostics.isOn(context)) }
+                Text(
+                    (if (loggingOn) stringResource(R.string.settings_logging_on) + " " else "") +
+                        stringResource(R.string.settings_feedback_detail),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FilledTonalButton(onClick = { showReport = true }) { Text(stringResource(R.string.action_create_report)) }
+                    if (loggingOn) {
+                        OutlinedButton(onClick = {
+                            Diagnostics.stop(context)
+                            loggingOn = false
+                        }) { Text(stringResource(R.string.action_stop_logging)) }
+                    }
+                }
+            }
+
             SettingsSection(stringResource(R.string.settings_about)) {
                 val versionName = remember {
                     runCatching {
@@ -1499,6 +1545,7 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                 Spacer(Modifier.height(4.dp))
                 AboutLink(R.string.about_more_apps, R.string.about_more_apps_value, R.string.about_more_apps_url)
                 AboutLink(R.string.about_source, R.string.about_source_value, R.string.about_source_url)
+                AboutLink(R.string.about_licence, R.string.about_licence_value, R.string.about_licence_url)
                 Text(
                     stringResource(R.string.about_responsible_title),
                     modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),

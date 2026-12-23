@@ -12,6 +12,7 @@ The app is local-only: no network permission, no accounts, no analytics.
 - **Gallery or private storage** — save captures to `Pictures/Screenshots`, or keep them in app-private storage that gallery apps cannot read.
 - **Multi-select** — select several captures to save app-only files to the gallery, or delete them together.
 - **Full-resolution viewer** — paging, double-tap zoom/pan, share, and one delete action with confirmation.
+- **Diagnostic report** — Settings → Feedback has steps for each kind of problem, shows you the exact text, and lets you email, share or copy it. Logging is off until you start it, and you can stop it and delete the log at any time. It holds no pictures, and app names are hidden unless you turn them on.
 - **Material 3 themes** — Light, Dark, and wallpaper colours (Material You).
 - **Privacy by default** — the app's own window is `FLAG_SECURE`; optional in Settings → Privacy. Notifications never contain the screenshot image.
 
@@ -49,7 +50,7 @@ For existing app-only captures, use **Select** in Recent Captures (or long-press
 
 ## Privacy and security
 
-- The app has no network permission and does not upload anything.
+- The app has no network permission and does not upload anything. Diagnostic reports leave the phone only when you send one yourself.
 - Captures are local files; the app does not create an account or a cloud copy.
 - Result notifications use `VISIBILITY_SECRET` and never contain the bitmap.
 - The app's own window is `FLAG_SECURE` by default, so screenshots of the app are blocked. Turn this off in **Settings → Privacy → Allow screenshots of Secure Snap** if you need to screenshot the app.
@@ -92,6 +93,8 @@ app/                         Android app (Compose, minSdk 31, targetSdk 36)
     LogcatWatcher.kt         Foreground watcher service and trigger validation
     SnapClient.kt            App-side helper connection and capture entry point
     CaptureStore.kt          Gallery / private storage, thumbnails, full image
+    Diagnostics.kt           Local event log and the report text
+    ReportScreen.kt          Report steps, preview with email, share and copy
     CaptureStatus.kt         Last capture result for failure recovery
     SnapNotifier.kt          Result and failure notifications
     WatcherTileService.kt    Quick Settings tile
@@ -116,12 +119,16 @@ AGENTS.md                    Detailed engineering handover and history
 - OEM screenshot implementations and log formats vary. The power + volume-down key fallback covers devices whose logs are not usable.
 - Screenshots taken less than about 1.5 seconds apart may be saved as one capture.
 - Video that an app protects (Netflix, Hulu and similar) can't be captured. The app says so instead of failing silently where the phone reports the refusal.
-- Samsung (One UI 6.1 to 9): automatic capture was fixed in 0.1.2, but is not yet confirmed with a protected app on a Samsung phone.
+- Samsung (One UI 6.1 to 9): automatic capture was fixed in 0.1.2 and confirmed by a Samsung user.
 - The app is not distributed on Google Play.
 
 ## Use responsibly
 
 Secure Snap is for saving your own information, such as your own accounts, tickets and records. Apps block screenshots for a reason, so respect other people's privacy, the terms of the apps you use, and the law where you live. You are responsible for what you capture. The app comes with no warranty.
+
+## Licence
+
+Copyright (C) 2026 Sazen Labs. Secure Snap is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and change it, and any version you distribute must stay under the same licence with its source available.
 
 ## Credits
 

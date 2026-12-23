@@ -135,7 +135,7 @@ object SnapClient {
             } finally {
                 countdown = null
             }
-            SnapNotifier.show(app, snap(app))
+            SnapNotifier.show(app, snap(app, "delayed"))
         }
     }
 
@@ -145,8 +145,9 @@ object SnapClient {
     }
 
     /** Captures the screen and saves it to the selected location. Returns a message for the user. */
-    suspend fun snap(context: Context): SnapResult = withContext(Dispatchers.IO) {
+    suspend fun snap(context: Context, source: String = "watcher"): SnapResult = withContext(Dispatchers.IO) {
         try {
+            Diagnostics.log(context, "capture start ($source)")
             when (status()) {
                 Status.ShizukuMissing -> return@withContext SnapResult(context.getString(R.string.shizuku_not_running))
                 Status.NeedsPermission -> return@withContext SnapResult(context.getString(R.string.shizuku_permission_missing))
@@ -155,13 +156,20 @@ object SnapClient {
             Log.i(TAG, "snap: connecting")
             val svc = connect(context)
             Log.i(TAG, "snap: connected, capturing")
+            // The watcher has just checked the screen; other captures have no such record yet.
+            if (source != "watcher" && Diagnostics.isOn(context)) {
+                Diagnostics.keepPhoneLog(context, svc)
+                runCatching { svc.inspectScreen() }.onSuccess { Diagnostics.logScreen(context, it) }
+            }
             val pfd = withTimeout(15_000) { svc.capture() }
+            runCatching { svc.lastCaptureInfo() }.onSuccess { Diagnostics.log(context, "capture done $it") }
             Log.i(TAG, "snap: got pipe, saving")
             // Close the pipe on every path: a leaked read end blocks the helper's writer forever.
             val saved = ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
                 CaptureStore.save(context) { out -> input.copyTo(out) }
             }
             Log.i(TAG, "snap: saved ${saved.name}")
+            Diagnostics.log(context, "saved ${saved.bytes / 1024} KB")
             val result = SnapResult(
                 context.getString(R.string.saved_to, saved.name, CaptureStore.locationLabel(context)),
                 saved.uri,
@@ -172,6 +180,7 @@ object SnapClient {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "snap failed", e)
+            Diagnostics.log(context, "capture failed: ${e.javaClass.simpleName} ${e.message}")
             if (e is DeadObjectException || e is android.os.RemoteException) {
                 disconnect(context.applicationContext)
             }

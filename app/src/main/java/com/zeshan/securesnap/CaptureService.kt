@@ -18,6 +18,10 @@ class CaptureService : ICaptureService.Stub() {
     // One helper is shared by the watcher and manual captures, so only one logcat runs at a time.
     @Volatile private var logcatProc: Process? = null
     @Volatile private var keysProc: Process? = null
+    @Volatile private var captureInfo = "none"
+    @Volatile private var capturePath = "?"
+    /** Whether Android says the picture held protected content, which also covers a protected view in a normal window. */
+    @Volatile private var captureHasSecure = "unknown"
 
     override fun destroy() {
         // exitProcess does not reap children; logcat/getevent would keep running as shell.
@@ -28,6 +32,10 @@ class CaptureService : ICaptureService.Stub() {
     }
 
     override fun capture(): ParcelFileDescriptor {
+        val started = android.os.SystemClock.elapsedRealtime()
+        capturePath = "?"
+        captureHasSecure = "unknown"
+        captureInfo = "failed"
         val bitmap = try {
             if (Build.VERSION.SDK_INT >= 34) captureWithScreenCapture() else captureWithSurfaceControl()
         } catch (e: InvocationTargetException) {
@@ -35,6 +43,10 @@ class CaptureService : ICaptureService.Stub() {
         } catch (e: ReflectiveOperationException) {
             throw IllegalStateException("Capture API not found on this Android version: $e")
         }
+        captureInfo = runCatching {
+            "path=$capturePath ms=${android.os.SystemClock.elapsedRealtime() - started} " +
+                "size=${bitmap.width}x${bitmap.height} black=${blackPercent(bitmap)}% secureContent=$captureHasSecure"
+        }.getOrDefault("path=$capturePath")
         val pipe = ParcelFileDescriptor.createReliablePipe()
         thread(name = "snap-writer") {
             try {
@@ -62,29 +74,67 @@ class CaptureService : ICaptureService.Stub() {
         // Android 17: IWindowManager.screenCapture(ScreenCaptureParams, IScreenCaptureCallback).
         val params = runCatching { buildParams() }.getOrNull()
         if (params != null && hasScreenCaptureBinder()) {
+            capturePath = "wm-callback"
             return captureWithCallback(params)
         }
 
         // Android 17 also keeps the old path, renamed to ScreenCaptureInternal.
         if (runCatching { Class.forName(INTERNAL_CLASS) }.isSuccess) {
+            capturePath = "wm-internal"
             return captureWithInternalApi()
         }
 
         // Direct ScreenCapture.capture() (needs ApplicationSharedMemory, so usually fails in a helper).
         if (params != null) {
+            capturePath = "params"
             return captureWithParamsApi(screenCapture, params)
         }
 
         val listener = createCaptureListener(screenCapture)
         val args = buildCaptureArgs()
-        val buffer = runCatching { captureThroughWindowManager(args, listener) }
+        capturePath = "wm"
+        val wms = runCatching { captureThroughWindowManager(args, listener) }
             .onFailure { android.util.Log.w("SecureSnap", "WMS capture failed: $it") }
-            .getOrNull()
-            ?: runCatching { captureDirect(screenCapture, args, listener) }
+        val buffer = when {
+            wms.getOrNull() != null -> wms.getOrNull()
+            // HyperOS (Xiaomi 14, Android 15) refuses in system_server without calling the listener.
+            // Do not fall back to the direct call: from the shell uid it only returns black.
+            wms.exceptionOrNull() is CaptureRefused -> throw IllegalStateException(REFUSED_MESSAGE)
+            // Only if the window manager has no captureDisplay at all.
+            else -> runCatching { capturePath = "direct"; captureDirect(screenCapture, args, listener) }
                 .onFailure { android.util.Log.w("SecureSnap", "direct capture failed: $it") }
                 .getOrNull()
-            ?: throw IllegalStateException("The system returned no screenshot (the screen may be off or locked)")
+        } ?: throw IllegalStateException("The system returned no screenshot (the screen may be off or locked)")
         return toSoftwareBitmap(buffer)
+    }
+
+    private class CaptureRefused : IllegalStateException(REFUSED_MESSAGE)
+
+    /**
+     * SynchronousScreenCaptureListener.getBuffer() waits 8 s by itself when the system never answers,
+     * which is what HyperOS does for protected windows. Wait for it on a side thread for a short time.
+     */
+    private fun readBufferQuickly(listener: Any): Any {
+        val result = java.util.concurrent.atomic.AtomicReference<Any?>()
+        val abandoned = java.util.concurrent.atomic.AtomicBoolean(false)
+        val done = java.util.concurrent.CountDownLatch(1)
+        thread(name = "snap-wait", isDaemon = true) {
+            val buffer = runCatching { readBuffer(listener) }.getOrNull()
+            if (abandoned.get()) {
+                runCatching { buffer?.javaClass?.getMethod("close")?.invoke(buffer) }
+            } else {
+                result.set(buffer)
+            }
+            done.countDown()
+        }
+        val answered = done.await(QUICK_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        if (!answered) {
+            abandoned.set(true)
+            android.util.Log.w("SecureSnap", "no capture answer within $QUICK_WAIT_MS ms, system refused")
+            throw CaptureRefused()
+        }
+        return result.get()
+            ?: throw IllegalStateException("The system returned no screenshot (the screen may be off or locked)")
     }
 
     /**
@@ -469,15 +519,21 @@ class CaptureService : ICaptureService.Stub() {
         val method = service.javaClass.methods
             .firstOrNull { it.name == "captureDisplay" && it.parameterCount == 3 } ?: return null
         method.invoke(service, 0, args, listener)
-        return readBuffer(listener)
+        return readBufferQuickly(listener)
     }
 
     /** Fallback if the binder proxy disappears: call ScreenCapture.captureDisplay directly. */
     private fun captureDirect(screenCapture: Class<*>, args: Any, listener: Any): Any? {
         val method = screenCapture.methods
             .firstOrNull { it.name == "captureDisplay" && it.parameterCount == 2 } ?: return null
-        method.invoke(null, args, listener)
-        return readBuffer(listener)
+        // It takes DisplayCaptureArgs, not the CaptureArgs the window manager takes.
+        val wanted = method.parameterTypes[0]
+        val directArgs = if (wanted.isInstance(args)) args else {
+            val builder = Class.forName(wanted.name + "\$Builder")
+            buildWith(builder) ?: throw IllegalStateException("Cannot build ${wanted.name}")
+        }
+        method.invoke(null, directArgs, listener)
+        return readBufferQuickly(listener)
     }
 
     private fun readBuffer(listener: Any): Any {
@@ -503,6 +559,7 @@ class CaptureService : ICaptureService.Stub() {
 
     /** Android 12 to 13: SurfaceControl.captureDisplay with DisplayCaptureArgs. */
     private fun captureWithSurfaceControl(): Bitmap {
+        capturePath = "surface-control"
         exemptHiddenApis()
         val surfaceControl = Class.forName("android.view.SurfaceControl")
         val token = surfaceControl.getMethod("getInternalDisplayToken").invoke(null)
@@ -527,32 +584,137 @@ class CaptureService : ICaptureService.Stub() {
         return toSoftwareBitmap(buffer)
     }
 
-    override fun isTopWindowSecure(): Boolean {
-        val focusOutput = runDumpsys("dumpsys", "window") ?: return false
-        val focusedWindow = Regex("mCurrentFocus=Window\\{\\S+ \\S+ ([^/}\\s]+)")
-            .find(focusOutput)?.groupValues?.get(1) ?: return false
+    override fun isTopWindowSecure(): Boolean = inspectScreen().startsWith("secure=true")
+
+    override fun inspectScreen(): String {
+        val focusOutput = runDumpsys("dumpsys", "window") ?: return "secure=false reason=no-window-dump"
+        val focus = Regex("mCurrentFocus=Window\\{(\\S+) \\S+ ([^/}\\s]+)").find(focusOutput)
+            ?: return "secure=false reason=no-focused-window"
+        val focusedId = focus.groupValues[1]
+        val focusedWindow = focus.groupValues[2]
         // The screenshot preview takes focus for some seconds (stock Android: ScreenshotUI,
         // ScreenshotAnimation; Samsung: SmartCapture). The app the user is capturing is then the focused
         // app underneath it.
-        val focusedPackage = if (focusedWindow.startsWith("Screenshot") || focusedWindow == "SmartCapture") {
+        val preview = focusedWindow.startsWith("Screenshot") || focusedWindow == "SmartCapture"
+        val focusedPackage = if (preview) {
             Regex("mFocusedApp=ActivityRecord\\{\\S+ \\S+ ([^/}\\s]+)")
-                .find(focusOutput)?.groupValues?.get(1) ?: return false
+                .find(focusOutput)?.groupValues?.get(1) ?: return "secure=false reason=no-app-under-preview"
         } else {
             focusedWindow
         }
 
-        val windowsOutput = runDumpsys("dumpsys", "window", "windows") ?: return false
+        val windowsOutput = runDumpsys("dumpsys", "window", "windows") ?: return "secure=false reason=no-windows-dump"
         // Split into window blocks so a "fl=" line from another window cannot be misattributed.
         val blocks = windowsOutput.split(Regex("(?m)^\\s*Window #")).drop(1)
-        return blocks.any { block ->
-            val packageName = Regex("(?m)\\bpackage=([^\\s]+)").find(block)?.groupValues?.get(1)
+        fun packageOf(block: String) = Regex("(?m)\\bpackage=([^\\s]+)").find(block)?.groupValues?.get(1)
+        fun secureWindowOf(packageName: String?) = packageName != null && blocks.any { block ->
             val flags = Regex("(?m)^\\s*fl=([^\\n]*)").find(block)?.groupValues?.get(1) ?: return@any false
-            packageName == focusedPackage && hasSecureFlag(flags)
+            packageOf(block) == packageName && hasSecureFlag(flags)
         }
+        val secure = secureWindowOf(focusedPackage)
+        // Diagnostics only: a focused window whose title is not its package name (a popup, for example)
+        // is judged not secure above. Report what its real owner looks like, without the title itself.
+        val owner = if (preview) focusedPackage else {
+            blocks.firstOrNull { it.substringBefore('\n').contains("Window{$focusedId ") }?.let(::packageOf)
+        }
+        val kind = when {
+            preview -> "preview"
+            owner == focusedPackage -> "app"
+            else -> "other-title"
+        }
+        val visible = blocks.filter { it.contains("isVisible=true") }.mapNotNull { block ->
+            val name = packageOf(block)?.takeIf { it != "com.android.systemui" } ?: return@mapNotNull null
+            val type = Regex("\\bty=(\\w+)").find(block)?.groupValues?.get(1) ?: "?"
+            val flags = Regex("(?m)^\\s*fl=([^\\n]*)").find(block)?.groupValues?.get(1).orEmpty()
+            "app=$name $type " + if (hasSecureFlag(flags)) "secure" else "normal"
+        }.distinct().take(8)
+        return "secure=$secure focus=$kind ownerSecure=${secureWindowOf(owner)} app=${owner ?: "unknown"}\n" +
+            "windows: " + visible.joinToString("; ").ifEmpty { "unknown" }
+    }
+
+    override fun lastCaptureInfo(): String = captureInfo
+
+    override fun deviceDetails(): String {
+        fun prop(name: String) = runCommand("getprop", name)?.trim().orEmpty()
+        val lines = mutableListOf<String>()
+        lines += "Build: ${prop("ro.build.display.id")} (${prop("ro.build.version.incremental")}), patch ${prop("ro.build.version.security_patch")}"
+        listOf(
+            "HyperOS" to "ro.mi.os.version.name", "MIUI" to "ro.miui.ui.version.name",
+            "One UI" to "ro.build.version.oneui", "ColorOS" to "ro.build.version.oplusrom",
+        ).forEach { (label, name) -> prop(name).takeIf { it.isNotEmpty() }?.let { lines += "$label: $it" } }
+
+        return lines.joinToString("\n")
+    }
+
+    override fun screenshotLog(sinceMillis: Long): String {
+        val since = "%d.%03d".format(sinceMillis / 1000, sinceMillis % 1000)
+        val out = mutableListOf<String>()
+        var last = ""
+        var repeats = 0
+        fun flush() {
+            if (repeats > 0) out[out.lastIndex] = "${out.last()} (x${repeats + 1})"
+            repeats = 0
+        }
+        // logcat aborts on "(?i)", so the cases are spelled out.
+        runCommand("logcat", "-d", "-v", "uid", "-T", since, "-e", "[Ss]creen_?[Ss]hot|SCREEN_?SHOT|[Cc]apture|CAPTURE|FB is protected")
+            ?.lineSequence()?.forEach { line ->
+                val (uid, tag) = uidAndTag(line) ?: return@forEach
+                if (tag.contains("SecureSnap") || uid == "shell" || uid == "2000") return@forEach
+                // Normal apps can write anything; keep them out unless the tag is about screenshots.
+                val system = uid.toIntOrNull()?.let { it < 10_000 } ?: !Regex("u\\d+_.*").matches(uid)
+                if (!system && !tag.contains("screenshot", true)) return@forEach
+                val parts = line.trim().split(Regex("\\s+"), limit = 7)
+                val message = maskMessage(parts[6].substringAfter(':', ""))
+                // Many system lines only mention a screenshot app by name; masked, they say nothing.
+                if (!USEFUL.containsMatchIn(message)) return@forEach
+                val text = "$uid $tag: $message"
+                if (text == last) {
+                    repeats++
+                } else {
+                    flush()
+                    last = text
+                    out += "${parts[0]} ${parts[1]} $text"
+                }
+            }
+        flush()
+        // A binder call carries about 1 MB at most; the report shows far less anyway.
+        return out.takeLast(100).joinToString("\n")
+    }
+
+    /** Keeps the words of [SAFE_WORDS] and turns names, numbers, paths and all other text into "_". */
+    private fun maskMessage(message: String): String =
+        message.trim().take(300).split(Regex("\\s+")).joinToString(" ") { token ->
+            val word = token.trim('.', ',', ':', ';', '!', '(', ')', '[', ']', '"')
+            if (word.any { !it.isLetter() && it != '_' && it != '\'' }) return@joinToString "_"
+            val pieces = word.replace(Regex("([a-z])([A-Z])"), "$1 $2").split(' ', '_').filter { it.isNotEmpty() }
+            if (pieces.isNotEmpty() && pieces.all { it.lowercase() in SAFE_WORDS }) word else "_"
+        }.replace(Regex("_( _)+"), "_").take(120)
+
+    /** -v uid format: <date> <time> <uid|name> <pid> <tid> <prio> <tag>: <message> */
+    private fun uidAndTag(line: String): Pair<String, String>? {
+        val parts = line.trim().split(Regex("\\s+"), limit = 7)
+        if (parts.size < 7) return null
+        val tag = parts[6].substringBefore(':').trim().replace(Regex("\\s+"), "_")
+        // Some system tags name the app they are about (MIUI: "SmartPower.com.example.bank/10214").
+        val namesApp = Regex("\\w+\\.\\w+").containsMatchIn(tag) && !tag.contains("screenshot", true)
+        return parts[2] to if (namesApp) "(names-an-app)" else tag.take(40)
+    }
+
+    /** Samples a grid, so a black picture can be recognised without looking at what it shows. */
+    private fun blackPercent(bitmap: Bitmap): Int {
+        val grid = 40
+        var black = 0
+        for (x in 0 until grid) for (y in 0 until grid) {
+            val pixel = bitmap.getPixel((x * 2 + 1) * bitmap.width / (grid * 2), (y * 2 + 1) * bitmap.height / (grid * 2))
+            if ((pixel shr 16 and 0xff) < 12 && (pixel shr 8 and 0xff) < 12 && (pixel and 0xff) < 12) black++
+        }
+        return black * 100 / (grid * grid)
     }
 
     /** Runs a dumpsys command with stderr merged so a large error stream cannot block it. */
-    private fun runDumpsys(vararg command: String): String? = runCatching {
+    private fun runDumpsys(vararg command: String): String? = runCommand(*command)
+
+    private fun runCommand(vararg command: String): String? = runCatching {
         val process = ProcessBuilder(*command).redirectErrorStream(true).start()
         val text = process.inputStream.bufferedReader().readText()
         process.waitFor()
@@ -634,7 +796,7 @@ class CaptureService : ICaptureService.Stub() {
                             continue
                         }
                         android.util.Log.i("SecureSnap", "log trigger: " + line.trim().take(240))
-                        trigger("log", uid)
+                        trigger("log", "$uid ${uidAndTag(line)?.second ?: "?"}")
                     }
                 }
             } catch (_: Exception) {
@@ -649,7 +811,9 @@ class CaptureService : ICaptureService.Stub() {
                     var powerDown = 0L
                     var volumeDown = 0L
                     keys.inputStream.bufferedReader().useLines { lines ->
-                        for (line in lines) {
+                        for (raw in lines) {
+                            // getevent pads each line with spaces.
+                            val line = raw.trimEnd()
                             val down = line.endsWith(" DOWN")
                             val up = line.endsWith(" UP")
                             if (!down && !up) continue
@@ -659,7 +823,16 @@ class CaptureService : ICaptureService.Stub() {
                                 line.contains("KEY_VOLUMEDOWN") -> volumeDown = if (down) t else 0L
                             }
                             if (down && powerDown != 0L && volumeDown != 0L && Math.abs(powerDown - volumeDown) < KEY_COMBO_MS) {
-                                trigger("keys")
+                                // For the log: says the buttons were pressed even if a log line triggered first.
+                                synchronized(out) {
+                                    try { out.write("SNAP_KEYS\n".toByteArray()); out.flush() } catch (_: Exception) {}
+                                }
+                                // Fallback for brands whose log line we do not know. Most phones log the
+                                // screenshot within a second, and that line must stay the only trigger there.
+                                thread(name = "key-fallback", isDaemon = true) {
+                                    Thread.sleep(KEY_FALLBACK_MS)
+                                    if (synchronized(out) { lastTrigger } < t) trigger("keys")
+                                }
                             }
                         }
                     }
@@ -684,6 +857,10 @@ class CaptureService : ICaptureService.Stub() {
     }
 
     private fun toSoftwareBitmap(screenshotHardwareBuffer: Any): Bitmap {
+        runCatching {
+            captureHasSecure = screenshotHardwareBuffer.javaClass.getMethod("containsSecureLayers")
+                .invoke(screenshotHardwareBuffer).toString()
+        }
         val hardware = screenshotHardwareBuffer.javaClass.getMethod("asBitmap").invoke(screenshotHardwareBuffer) as Bitmap
         return try {
             hardware.copy(Bitmap.Config.ARGB_8888, false)
@@ -705,16 +882,40 @@ class CaptureService : ICaptureService.Stub() {
         }
 
         /** Bump whenever this file changes; Shizuku keeps the old helper across app updates otherwise. */
-        const val HELPER_VERSION = 19
+        const val HELPER_VERSION = 25
+
+        /** Normal captures answer in well under a second; HyperOS never answers for protected windows. */
+        private const val QUICK_WAIT_MS = 3000L
+        private const val REFUSED_MESSAGE =
+            "This phone's system refused to capture the protected screen. " +
+                "Some phone makers (for example Xiaomi with HyperOS) block this, and Secure Snap cannot get around it."
 
         /** Android logs this when a screenshot tool gets no picture; the watcher's pattern includes it. */
         const val CAPTURE_REFUSED = "Failed to generate screen capture"
+
+        private val USEFUL = Regex("(?i)screen_?shot|capture|protected|denied|refused|secure")
+
+        /** The only words of the phone's own log that may appear in a report. Add none that could name an app or person. */
+        private val SAFE_WORDS = (
+            "a an and any are at be by can can't cannot could couldn't did didn't do does for from has have in is it no " +
+                "not of off on or the to was with without screen shot screenshot screenshots capture captures captured " +
+                "capturing display displays layer layers secure protected window windows task data image bitmap buffer " +
+                "buffers fb surface content blackout policy permission denied allowed disallowed refused blocked blank black " +
+                "empty null true false error exception fail failed failure success generate generated process processing " +
+                "take taken taking start started starting stop stopped finish finished finishing end begin save saved saving " +
+                "request requested response result callback listener animation preview trigger type source target full " +
+                "partial global key chord power volume down up gesture attempting attempt invalid timeout timed out " +
+                "on's system user service handle handling show hide dismiss"
+            ).split(' ').toSet()
 
         private const val INTERNAL_CLASS = "android.window.ScreenCaptureInternal"
         private const val PARAMS_CLASS = "android.window.ScreenCapture\$ScreenCaptureParams"
         // One screenshot writes several lines (and the key combo) within about half a second. Keep this
         // short: it also drops real screenshots taken in quick succession.
         private const val TRIGGER_COOLDOWN_MS = 1500L
-        private const val KEY_COMBO_MS = 700L
+        // Android takes a screenshot when the two buttons go down within 150 ms. Much longer would also
+        // match "turn the volume down, then switch the screen off".
+        private const val KEY_COMBO_MS = 200L
+        private const val KEY_FALLBACK_MS = 1000L
     }
 }

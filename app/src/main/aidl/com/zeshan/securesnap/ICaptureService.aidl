@@ -15,4 +15,18 @@ interface ICaptureService {
 
     // Kills the logcat process started by watchLogcat, which ends its pipe.
     void stopLogcat() = 5;
+
+    // The same check as isTopWindowSecure, as "secure=<bool> ..." with the facts behind the answer.
+    // A second line lists the visible windows, for the log.
+    String inspectScreen() = 6;
+
+    // How the last capture went: path used, time, size and how much of it is black.
+    String lastCaptureInfo() = 7;
+
+    // Phone facts for the report the user can share.
+    String deviceDetails() = 8;
+
+    // What the phone itself logged about screenshots since a time (epoch ms). Only known harmless
+    // words are kept; everything else in a message is replaced by "_".
+    String screenshotLog(long sinceMillis) = 9;
 }
