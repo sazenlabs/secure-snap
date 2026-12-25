@@ -63,7 +63,7 @@ Limits:
 - Up to 2 minutes per video.
 - Protected streaming video (DRM) can't be recorded.
 - Recording uses a lot of memory while it runs.
-- I have tested it on one phone, an OPPO with Android 17, and on Android 14 to 16 emulators. Users report that it also works on a Galaxy S26 Ultra and a Galaxy Z Flip 5 (both Android 17, One UI 9).
+- So far recording has been tested on one phone, an OPPO with Android 17, and on Android 14 to 16 emulators.
 
 ## Updates
 
@@ -155,7 +155,7 @@ AGENTS.md                    Detailed engineering handover and history
 - OEM screenshot implementations and log formats vary. The power + volume-down key fallback covers devices whose logs are not usable.
 - Screenshots taken less than about 1.5 seconds apart may be saved as one capture.
 - Video that an app protects (Netflix, Hulu and similar) can't be captured. The app says so instead of failing silently where the phone reports the refusal.
-- Samsung (One UI 6.1 to 9): automatic capture was fixed in 0.1.2 and confirmed by a user on a Galaxy S26 Ultra (Android 17, One UI 9).
+- Samsung (One UI 6.1 to 9): automatic capture was fixed in 0.1.2 and confirmed by a user on a Galaxy S26 Ultra (Android 17, One UI 9). Another user reports that screenshots work on a Galaxy Z Flip 5 (Android 17, One UI 9).
 - The app is not distributed on Google Play.
 
 ## Use responsibly

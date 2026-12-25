@@ -314,4 +314,4 @@ Entries up to 2026-12-24 are in `docs/HISTORY.md`, unchanged. Read them only whe
 - **Samsung now has models:** Galaxy S26 Ultra (Android 17, One UI 9.0) failed with normal screenshots before 0.1.2 and works with 0.1.2, except Hulu ("Bitmap is not compatible with protected buffers"). Galaxy Z Flip 5 (Android 17, One UI 9): a banking app works with power + volume down. One UI 8.0 on Android 16 works, model not given.
 - **Still open:** Poco X6 Neo is on HyperOS 3, Android 15, with no answer to the two tests visible. Motorola Moto G56: no report visible.
 - One user asked for screen recording before 0.2.0 was out; one offered to test. The group allows promotion of an app only once a month (first post: 2026-12-22).
-- README: the two Galaxy models added as user reports. No app code changed. Next: the owner answers the comments, and decides whether the README should name Xiaomi as not supported.
+- README: the two Galaxy models added as user reports, for screenshots only (nobody has reported on recording on a Samsung). No app code changed. Next: the owner answers the comments, and decides whether the README should name Xiaomi as not supported.
