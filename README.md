@@ -156,6 +156,7 @@ AGENTS.md                    Detailed engineering handover and history
 - Screenshots taken less than about 1.5 seconds apart may be saved as one capture.
 - Video that an app protects (Netflix, Hulu and similar) can't be captured. The app says so instead of failing silently where the phone reports the refusal.
 - Samsung (One UI 6.1 to 9): automatic capture was fixed in 0.1.2 and confirmed by a user on a Galaxy S26 Ultra (Android 17, One UI 9). Another user reports that screenshots work on a Galaxy Z Flip 5 (Android 17, One UI 9).
+- Xiaomi with HyperOS on Android 15: protected screens can't be captured. The system itself refuses, and the app can't get around it. Confirmed on a Xiaomi 14 (HyperOS 2). A user with a Poco X6 Neo (HyperOS 3) reports that it does not work there either.
 - The app is not distributed on Google Play.
 
 ## Use responsibly
