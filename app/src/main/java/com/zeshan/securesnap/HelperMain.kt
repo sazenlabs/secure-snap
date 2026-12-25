@@ -66,6 +66,12 @@ object HelperMain {
                 check()
                 startChild(apk, HelperKind.valueOf(kind), id, appUid)
             }
+
+            override fun stop() {
+                check()
+                Log.i(TAG, "helper daemon: stopped by the user")
+                exitProcess(0)
+            }
         }
         // The app knocks here when its process has started again. Nothing is read or answered: a knock from
         // anyone only makes us hand the binder to our own app once more.

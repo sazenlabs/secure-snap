@@ -41,7 +41,7 @@ Your captures stay on your phone: no accounts, no analytics. The internet is use
 
 The app explains the same flow in **How it works**.
 
-**With Shizuku instead:** choose **Settings → How Secure Snap gets access → Shizuku**, start Shizuku, then tap **Allow** in Secure Snap. The app picks Shizuku by itself when it is already installed.
+**With Shizuku instead:** choose **Settings → How Secure Snap gets access → Shizuku**, start Shizuku, then tap **Allow** in Secure Snap. The app picks Shizuku by itself when it is already installed. The same place has **Stop the helper** and **Stop Shizuku**; stopping Shizuku also stops it for other apps.
 
 ## Captures and storage
 

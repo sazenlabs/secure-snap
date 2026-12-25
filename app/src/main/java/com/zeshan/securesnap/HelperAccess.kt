@@ -32,6 +32,8 @@ internal interface AccessBackend {
     fun bind(context: Context, kind: HelperKind, connection: ServiceConnection)
     /** With [remove] the helper process ends, after finishing any open file. */
     fun unbind(context: Context, kind: HelperKind, connection: ServiceConnection, remove: Boolean)
+    /** Ends it on this phone until the user starts it again. False when that did not work. */
+    suspend fun stop(context: Context): Boolean
     /** Opens the place where the user can start it. */
     fun fixIntent(context: Context): Intent
     /** One line for the diagnostic report. */
@@ -51,7 +53,9 @@ internal object HelperAccess {
     var method by mutableStateOf(Method.Shizuku)
         private set
 
-    private val backend: AccessBackend get() = if (method == Method.Own) OwnAccess else ShizukuAccess
+    private val backend: AccessBackend get() = backend(method)
+
+    private fun backend(way: Method): AccessBackend = if (way == Method.Own) OwnAccess else ShizukuAccess
 
     /** Which way made each connection, so it is also closed that way after a switch. */
     private val madeBy = ConcurrentHashMap<ServiceConnection, AccessBackend>()
@@ -79,6 +83,13 @@ internal object HelperAccess {
         LogcatWatcher.accessChanged()
         return true
     }
+
+    /** Whether this way is active now, also when the other one is in use. */
+    fun running(way: Method) = backend(way).running()
+
+    /** Not while a recording runs. The watcher stays switched on and waits until it is started again. */
+    suspend fun stop(context: Context, way: Method): Boolean =
+        Recorder.state == Recorder.State.Idle && backend(way).stop(context.applicationContext)
 
     fun running() = backend.running()
     fun allowed() = backend.allowed()

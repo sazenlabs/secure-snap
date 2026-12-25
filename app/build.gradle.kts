@@ -22,7 +22,7 @@ android {
         applicationId = "com.zeshan.securesnap"
         minSdk = 31
         targetSdk = 36
-        versionCode = 9
+        versionCode = 10
         versionName = "0.2.0"
         // Conscrypt also ships 32-bit x86, which no phone uses.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }

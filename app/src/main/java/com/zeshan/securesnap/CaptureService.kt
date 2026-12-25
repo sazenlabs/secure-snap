@@ -31,6 +31,20 @@ class CaptureService : ICaptureService.Stub() {
         exitProcess(0)
     }
 
+    override fun stopShizuku(): Boolean {
+        val servers = java.io.File("/proc").listFiles().orEmpty().mapNotNull { it.name.toIntOrNull() }.filter { pid ->
+            runCatching { java.io.File("/proc/$pid/cmdline").readText().substringBefore('\u0000') }.getOrNull() == "shizuku_server"
+        }
+        if (servers.isEmpty()) return false
+        servers.forEach(android.os.Process::killProcess)
+        // Without Shizuku nobody would end this process. Answer first.
+        kotlin.concurrent.thread {
+            Thread.sleep(200)
+            destroy()
+        }
+        return true
+    }
+
     override fun capture(): ParcelFileDescriptor {
         val started = android.os.SystemClock.elapsedRealtime()
         capturePath = "?"
@@ -882,7 +896,7 @@ class CaptureService : ICaptureService.Stub() {
         }
 
         /** Bump whenever this file changes; Shizuku keeps the old helper across app updates otherwise. */
-        const val HELPER_VERSION = 25
+        const val HELPER_VERSION = 26
 
         /** Normal captures answer in well under a second; HyperOS never answers for protected windows. */
         private const val QUICK_WAIT_MS = 3000L

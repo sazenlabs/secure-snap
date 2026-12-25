@@ -1545,6 +1545,37 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
         return
     }
     BackHandler(onBack = onBack)
+    // Read here, not inside the section, so that the buttons follow when the helper starts or stops.
+    val ownRunning = HelperAccess.running(HelperAccess.Method.Own)
+    val shizukuRunning = HelperAccess.running(HelperAccess.Method.Shizuku)
+    var stopping by remember { mutableStateOf<HelperAccess.Method?>(null) }
+    val stopScope = rememberCoroutineScope()
+
+    stopping?.let { way ->
+        val own = way == HelperAccess.Method.Own
+        AlertDialog(
+            onDismissRequest = { stopping = null },
+            title = { Text(stringResource(if (own) R.string.stop_own_title else R.string.stop_shizuku_title)) },
+            text = { Text(stringResource(if (own) R.string.stop_own_body else R.string.stop_shizuku_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        stopping = null
+                        stopScope.launch {
+                            if (!HelperAccess.stop(context, way)) {
+                                val busy = Recorder.state != Recorder.State.Idle
+                                Toast.makeText(context, if (busy) R.string.method_busy else R.string.stop_failed, Toast.LENGTH_SHORT).show()
+                            }
+                            onChanged()
+                        }
+                    },
+                ) { Text(stringResource(R.string.stop_confirm), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { stopping = null }) { Text(stringResource(R.string.viewer_cancel)) }
+            },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -1609,6 +1640,20 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                                 )
                             }
                         }
+                    }
+                }
+                HelperAccess.Method.entries.forEach { way ->
+                    val own = way == HelperAccess.Method.Own
+                    if (if (own) ownRunning else shizukuRunning) {
+                        OutlinedButton(
+                            onClick = { stopping = way },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text(stringResource(if (own) R.string.stop_own else R.string.stop_shizuku)) }
+                    } else if (way == HelperAccess.method) {
+                        Button(
+                            onClick = { runCatching { context.startActivity(HelperAccess.fixIntent(context)) } },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text(stringResource(if (own) R.string.own_action_open_shizuku else R.string.action_open_shizuku)) }
                     }
                 }
             }

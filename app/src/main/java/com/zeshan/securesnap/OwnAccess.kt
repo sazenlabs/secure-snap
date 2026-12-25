@@ -18,6 +18,8 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Access through our own helper, started over Wireless debugging. No other app is needed. */
 internal object OwnAccess : AccessBackend {
@@ -113,6 +115,16 @@ internal object OwnAccess : AccessBackend {
         val binder = clients.remove(connection)?.binder ?: return
         // The process ends inside this call, so it always fails with a dead object.
         thread { runCatching { HelperMain.destroy(kind, binder) } }
+    }
+
+    override suspend fun stop(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val old = daemon
+        // The daemon first: otherwise a running watcher could start a new helper process through it.
+        daemon = null
+        runCatching { old?.stop() }
+        if (HelperAccess.method == HelperAccess.Method.Own) SnapClient.disconnect(context, remove = true)
+        notifyChanged()
+        old?.asBinder()?.isBinderAlive != true
     }
 
     /** Asks a daemon that outlived our last process to report to this one. */

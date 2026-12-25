@@ -6,9 +6,17 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.IBinder
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import rikka.shizuku.Shizuku
 
 /** Access through the Shizuku app. */
@@ -68,6 +76,35 @@ internal object ShizukuAccess : AccessBackend {
     /** With [remove] the helper process ends, after finishing any open file. */
     override fun unbind(context: Context, kind: HelperKind, connection: ServiceConnection, remove: Boolean) =
         Shizuku.unbindUserService(args(context, kind), connection, remove)
+
+    /** Shizuku lets only its own app stop it, so our helper, which runs as the same user, ends it. */
+    override suspend fun stop(context: Context): Boolean = withContext(Dispatchers.IO) {
+        if (!running() || !allowed()) return@withContext false
+        val inUse = HelperAccess.method == HelperAccess.Method.Shizuku
+        val stopped = try {
+            if (inUse) SnapClient.connect(context).stopShizuku() else stopThroughNewHelper(context)
+        } catch (e: TimeoutCancellationException) {
+            false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("SecureSnap", "stopping Shizuku: $e")
+            false
+        }
+        if (stopped && inUse) SnapClient.disconnect(context, remove = true)
+        stopped
+    }
+
+    /** While our own helper is in use, nothing of ours runs in Shizuku yet. */
+    private suspend fun stopThroughNewHelper(context: Context): Boolean = withTimeout(8_000) {
+        val answer = CompletableDeferred<IBinder>()
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, binder: IBinder) { answer.complete(binder) }
+            override fun onServiceDisconnected(name: ComponentName) = Unit
+        }
+        bind(context, HelperKind.Capture, connection)
+        ICaptureService.Stub.asInterface(answer.await()).stopShizuku()
+    }
 
     /** Package of the installed Shizuku app (official or a fork), or null if none is installed. */
     private fun manager(context: Context): String? =

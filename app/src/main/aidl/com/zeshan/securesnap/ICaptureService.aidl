@@ -29,4 +29,7 @@ interface ICaptureService {
     // What the phone itself logged about screenshots since a time (epoch ms). Only known harmless
     // words are kept; everything else in a message is replaced by "_".
     String screenshotLog(long sinceMillis) = 9;
+
+    // Ends the Shizuku service, and this helper with it. False when no Shizuku service was found.
+    boolean stopShizuku() = 10;
 }

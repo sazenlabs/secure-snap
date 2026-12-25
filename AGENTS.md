@@ -13,6 +13,8 @@ Read this file first. It is the only handover. Do not create other handover file
 - **v0.1.3 (versionCode 8, helper v25)** is an older release at sazenlabs/secure-snap, published 2026-12-24. It holds the faster refusal message for Xiaomi, the diagnostic report with email, and the GPL-3.0 licence. The Email button writes to `securesnap@sazen.net`.
 - **0.2.0 (versionCode 9, helper v25, recorder helper v2) is the public version, published 2026-12-25** (tag `v0.2.0` = `f2af53c`, on `main`). It passed on Android 14, 15 and 16 emulators and on the OPPO. Since 2026-12-25 it also works **without Shizuku** (built-in helper; user chooses in Settings), tested on Android 14, 15 and 16 emulators and on the OPPO (Android 17). Adds the screen recorder and the in-app update check. See the last history entry.
 
+- **In work, not committed, not published (2026-12-26): 0.2.0 again with versionCode 10**, branch `stop-option`: Stop buttons for the helper and Shizuku. See the last history entry.
+
 ## Next steps
 
 0. **Xiaomi follow-up.** Helper v20 is tested on the OPPO (Android 17) and Android 14 and 15 emulators. The 3 s message is now seen on a real Xiaomi 14. Decide with the owner whether to list Xiaomi/HyperOS on Android 14+ as not supported (website, README, Reddit post). Ask the Poco X6 Neo user whether test A fails after about 8 s (same cause).
@@ -22,7 +24,7 @@ Read this file first. It is the only handover. Do not create other handover file
 4. 0.2.0 is published. New work starts from `main`; publishing again needs the owner's yes each time.
 5. The owner's website page sazen.net/labs/secure-snap still says 0.1.1. `E:/Secure Snap/0 Lead/notes/Website brief.md` is updated to 0.2.0 for their website agent; use it only after 0.2.0 is released, and with new pictures.
 6. The first Reddit post is up (r/HowToMen). A second one for another group is written, not posted by us: `E:/Secure Snap/0 Lead/notes/Reddit post 2.md`, pictures in `E:/Secure Snap/pictures/Reddit pictures`.
-7. **Do first:** new website pictures for 0.2.0 (list in `Website brief.md`), then the website can be updated.
+7. **Do first:** the last log entry (handover of 2026-12-26), "Exact next steps".
 8. Test emulators `s34`, `s35`, `s36` (Android 14 to 16) are in `E:/Studio/avd` and **shared with the other projects** (rules in `E:/Studio/CLAUDE.md`). Start them with `emu-safe.sh`. Do not make or download others, and do not delete these.
 
 ## What the app is
@@ -116,7 +118,7 @@ Shell quirk: apostrophes inside bash heredocs break this tool. Write files with 
 - **Not yet tested**: the 2026-11-07 UI pass (Watcher card, failure/compatibility card, in-app viewer) has been compiled but not run on a device; also a real hardware-button screenshot on a protected app with the current build (simulated `input keyevent 120` does not write the trigger line, but does fire the new key-combo trigger via `getevent`); the home-screen widget; a real reboot (auto-resume and Shizuku start on boot); a Shizuku fork or Sui; the OPPO after the 2026-11-03 trigger changes; the physical power+volume-down combo on any device.
 - **Android 13 and older cannot capture protected screens** (verified 2026-11-03 on the POCO and 2026-11-07 on a stock API 33 emulator). SurfaceFlinger refuses to put a visible secure layer into a screenshot unless the *calling* uid is 1000/1003 or holds `android.permission.CAPTURE_BLACKOUT_CONTENT` (protectionLevel `signature`, declared by `android`). The shell user that Shizuku runs as (uid 2000) and the app itself can never hold it. **Root (uid 0) is not on that allowlist either** (checked in AOSP 12/13 `SurfaceFlinger.cpp`), and Android 12-13 expose no `IWindowManager.captureDisplay` proxy (checked `IWindowManager.aidl` in 12.0, 12.1, 13.0 and 13 QPR). Android 14+ works only because the capture is routed through `WindowManagerService.captureDisplay`, which system_server (uid 1000) executes. The only ways on 12-13 are an OS-level module that removes FLAG_SECURE (LSPosed/Magisk) or Android 14+. The app now says this in Settings and in the capture error.
 - `SnapTileService` (one-shot screenshot tile) is an older feature that still exists; `OverlayService` and the `SYSTEM_ALERT_WINDOW` permission were removed on 2026-11-07.
-- Version is 0.1.2 (versionCode 7). Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
+- Version: see Current state. Debug builds use the debug key; release builds use the private `_working/release.keystore` (gitignored). No README yet.
 - **Android 17 (API 37) is supported** (fixed 2026-11-07). The release renamed the capture API: `CaptureService` now builds `ScreenCaptureParams` (secure/protected policies both CAPTURE, `CAPTURE_MODE_NONE`) and calls `IWindowManager.screenCapture(params, IScreenCaptureCallback)` through the `ServiceManager` binder, with a `Proxy` implementing the callback interface and a real `Binder` behind it. The result is decoded as `ScreenCaptureResult` and converted with `Bitmap.wrapHardwareBuffer`. The 14-16 `CaptureArgs`/`captureDisplay` path is unchanged. Verified on API 37 (98.8% of the capture matched the secure target) and re-verified on API 34. Helper version was 14 then; see `HELPER_VERSION` for the current one.
 - The old `ic_snap` drawable is still used by the one-shot tile and the screenshot notification.
 
@@ -261,3 +263,40 @@ Entries up to 2026-12-24 are in `docs/HISTORY.md`, unchanged. Read them only whe
 - **APK:** SHA-256 `deb6daed9da3`, built from `f2af53c`, release key checked; this is the file tested on Android 15. Downloaded again without signing in: identical. Copy in `builds/release`.
 - **Not tested:** updating a phone from the public 0.1.3 with this exact file, and the update message inside the app (0.1.3 has no update check).
 - **Left:** website pictures, website page, Reddit post 2 (both by the owner).
+
+### 2026-12-26, 00:25 (HANDOVER to a new chat)
+- **Done since the 0.2.0 release:**
+  - **Update test on the OPPO passed:** public 0.1.3 with Shizuku to public 0.2.0 kept the capture, the settings, Shizuku and watching. Built in was then paired there with the public file.
+  - **Website live:** `sazen.net/labs/secure-snap` rewritten for 0.2.0 (commit `62194c5` in `E:/Sazen`, deployed, checked). Its main picture is a frame of the Android 15 recording.
+  - **Post written, not posted:** `0 Lead/notes/Reddit post 3.md`, pictures in `pictures/Reddit pictures/0.2.0`.
+- **New in the app (asked by the owner), branch `stop-option`, NOT committed:** Settings > How Secure Snap gets access has "Stop the helper" / "Stop Shizuku" for each one that runs, with a question first, and a Start / Open button when the chosen one is not running. `IHelperDaemon.stop()`; `ICaptureService.stopShizuku()` ends `shizuku_server` from inside, as Shizuku lets only its own app stop it. `HELPER_VERSION` 26.
+  - **Owner's decision: the version name stays 0.2.0**, not 0.2.1. versionCode is 10, as when 0.1.1 was reissued. People who have the published 0.2.0 get no update message, because the name is the same.
+  - **Passed on the OPPO:** stop the helper; stop Shizuku while in use; stop Shizuku while Built in is chosen; start the helper again from the new button without pairing; no crash. Not tested: other Android versions, stopping during a recording.
+  - Test build: `builds/test/securesnap-0.2.0-code10-stop-button_2026-12-26.apk`.
+  - Not a bug: Shizuku reports to an app only when the user comes back to it, so an open Settings screen does not notice a start made from the PC.
+- **Two display faults found, not fixed, ask the owner:** (1) in the full-screen viewer, Share and Delete sit under the three navigation buttons (`Dialog` with `decorFitsSystemWindows = true` in `MainActivity.kt`; `ReportScreen.kt` shows `navigationBarsPadding`). (2) The newest capture in "Secure Snap only" can show a half-drawn thumbnail; cause not proven, likely loaded on `CREATE` before the file was complete (`MainActivity.kt`, `FileObserver`).
+- **Pictures:** 11 new ones in `pictures/Website screenshots/0.2.0`. The owner chose to keep the phone's decorative font and said they are enough. `01`, `04`, `05`, `06` show the half-drawn thumbnail, `02` a pop-up inside a thumbnail, `03` is fine. Not on the website yet.
+- **Film "the gallery where every picture is black"** (40 s, 1080 x 1920, drawn in NoOff's style): source `videos/source-black-gallery` (`timing.js`, `film.js`, `sound.js`, `render.js`; `node render.js look <folder> 1.5,4` for single pictures, `node render.js <out.mp4>` for all). First full version: `videos/4-drafts/black-gallery-v1.mp4`, small copy in `2-small-copies`. **Only single pictures were looked at, not the whole film, and the sound was not listened to.** The owner has not seen it.
+- **Dead ends:** do not start an emulator (owner, 25 Dec) unless the owner says so; do not change the phone's font; do not use the phone while another app is in front.
+- **Phone, still to put back (ask when it is free):** storage to Gallery, "Allow screenshots of Secure Snap" off, watching off, delete the 11 sample captures inside the app. The owner wants the Claude app in front when the phone is free again. Pop-ups and status bar are already restored.
+- **Running:** nothing from this chat. The helper runs on the phone, as wanted.
+- **Exact next steps:**
+  1. Watch `videos/4-drafts/black-gallery-v1.mp4` (pictures every second, sound level), fix what is wrong, show it to the owner, then move it to `videos/1-final`.
+  2. Ask the owner whether to fix the two display faults before the new build is published; then build, test on the OPPO, commit.
+  3. With the owner's yes: merge `stop-option` into `main`, and decide with the owner how to publish it as 0.2.0 again (replace the file of release `v0.2.0`; correct the notes).
+  4. Website pictures from `Website screenshots/0.2.0`, after the thumbnail fault is fixed and `01`, `04`, `05`, `06` are taken again.
+
+### 2026-12-26 (promo film version 2)
+- **Checked against the log:** files, branch and versions matched. Corrected: the old "Version is 0.1.2" line under Known issues.
+- **Film `videos/4-drafts/black-gallery-v2.mp4`** (small copy in `2-small-copies`; version 1 kept). Fixed in `film.js`: upper frames popped in at 9.75 s; visitors had no legs in the wide view; recording time covered the page titles; status bar remains above the ticket; the phone jumped past the top edge; signs were cut off and crossed by light rays; speech covered lines of the pictures. End card now says "Setup uses Wireless debugging." ("Set up once" was wrong: Built in needs it again after a phone restart).
+- **Sound (`sound.js`):** a little louder (-16.2 LUFS, was -17.3; true peak -2.3 dBFS), two soft closing notes in the silent end.
+- **Checked:** one picture per second of the whole film, 16 pictures of the camera move at 9.2 s, sound level. The sound was measured, not listened to: the owner has to judge it.
+- To change only the sound, run `node sound.js` and join it to the film with ffmpeg (`-c:v copy`); no new render is needed.
+- **No app code changed, nothing committed.** Next: the owner's opinion of the film (then move it to `videos/1-final`), and the owner's answer about the two display faults (entry above, step 2).
+
+### 2026-12-26 (gallery film finished, introduction video, UI question)
+- **Gallery film approved by the owner**, with one addition they asked for: "Use the built-in helper or Shizuku." on the end card. Final: `videos/1-final/black-gallery-v3.mp4`, small copy in `2-small-copies`. Versions 1 and 2 stay in `4-drafts`.
+- **New introduction video (asked by the owner, not a story):** `videos/4-drafts/introduction-v1.mp4`, 34.5 s, 1080 x 1920, small copy in `2-small-copies`; source `videos/source-intro` (`node sound.js`, `node render.js <out.mp4>`). Order: screenshot comes out black, the real one, usual buttons, recording, helper or Shizuku, where captures go, what stays black, end card. It shows sample screens only, not the app's own screens, so a new app design does not make it old.
+- **Checked:** one picture per second, the choice scene at 5 per second, sound -17.0 LUFS, true peak -1.1 dBFS. Not listened to. The owner has not judged it yet.
+- **UI update wanted by the owner** (all screens, buttons, flow). Advice given: 0.2.1, not 0.2.0 again. Waiting for the owner's decision, also about the two display faults.
+- No app code changed, nothing committed.
