@@ -10,20 +10,20 @@ Read this file first. It is the only handover. Do not create other handover file
 - **Motorola Moto G56 5G, Android 16:** most protected apps work; one health insurance app gives a black picture with no error. Cause open, see `docs/HISTORY.md`, 2026-12-24 (first public feedback).
 
 - **Xiaomi on Android 15: cause found, cannot be fixed by us.** HyperOS 2's window manager refuses to capture any protected window ("Secure window Can't CaptureDisplay") and never answers; the 8 s was Android's own wait for that answer. Every other system path tried on the Xiaomi 14 gave a blank image, and `mirrorDisplay` is ruled out on stock Android 15. The helper (since v20) now gives up after 3 s with an honest message, **confirmed on a real Xiaomi 14 on 2026-12-23** (refusal after exactly 3.0 s, home screen still captures). Details: last history entry.
-- **v0.1.3 (versionCode 8, helper v25) is public** at sazenlabs/secure-snap, published 2026-12-24. It holds the faster refusal message for Xiaomi, the diagnostic report with email, and the GPL-3.0 licence. The Email button writes to `securesnap@sazen.net`.
-- **0.2.0 (versionCode 9, helper v25, recorder helper v2) is built, passes on Android 14, 15 and 16 emulators, and on the OPPO; committed only on this PC, branch `release-0.2.0`; not pushed, not published.** Since 2026-12-25 it also works **without Shizuku** (built-in helper; user chooses in Settings), tested on the Android 16 emulator and on the OPPO (Android 17). Adds the screen recorder and the in-app update check. See the last history entry.
+- **v0.1.3 (versionCode 8, helper v25)** is an older release at sazenlabs/secure-snap, published 2026-12-24. It holds the faster refusal message for Xiaomi, the diagnostic report with email, and the GPL-3.0 licence. The Email button writes to `securesnap@sazen.net`.
+- **0.2.0 (versionCode 9, helper v25, recorder helper v2) is the public version, published 2026-12-25** (tag `v0.2.0` = `f2af53c`, on `main`). It passed on Android 14, 15 and 16 emulators and on the OPPO. Since 2026-12-25 it also works **without Shizuku** (built-in helper; user chooses in Settings), tested on Android 14, 15 and 16 emulators and on the OPPO (Android 17). Adds the screen recorder and the in-app update check. See the last history entry.
 
 ## Next steps
 
 0. **Xiaomi follow-up.** Helper v20 is tested on the OPPO (Android 17) and Android 14 and 15 emulators. The 3 s message is now seen on a real Xiaomi 14. Decide with the owner whether to list Xiaomi/HyperOS on Android 14+ as not supported (website, README, Reddit post). Ask the Poco X6 Neo user whether test A fails after about 8 s (same cause).
 1. **Motorola black picture:** once 0.1.3 is out, ask the user for Settings > Feedback > Create report > The picture is black, and to follow the steps shown. How to read it is in the two 2026-12-24 entries about 0.1.3 in `docs/HISTORY.md`.
-2. **Version rule from the owner: raise versionCode only after a version is published on GitHub, not for each test build.** The next build is versionCode 9. `HELPER_VERSION` is separate and goes up whenever `CaptureService.kt` changes.
+2. **Version rule from the owner: raise versionCode only after a version is published on GitHub, not for each test build.** The next build is versionCode 10. `HELPER_VERSION` is separate and goes up whenever `CaptureService.kt` changes.
 3. Licence: GPL-3.0, chosen by the owner 2026-12-24 (`LICENSE`, README, Settings > About). The About link works once `LICENSE` is pushed.
-4. **To publish 0.2.0:** merge `release-0.2.0` into `main`, then push and release, each only with the owner's yes.
-5. The owner's website page sazen.net/labs/secure-snap still says 0.1.1. `E:/Secure Snap/0 Lead/notes/Website brief.md` is updated to 0.1.2 for their website agent.
+4. 0.2.0 is published. New work starts from `main`; publishing again needs the owner's yes each time.
+5. The owner's website page sazen.net/labs/secure-snap still says 0.1.1. `E:/Secure Snap/0 Lead/notes/Website brief.md` is updated to 0.2.0 for their website agent; use it only after 0.2.0 is released, and with new pictures.
 6. The first Reddit post is up (r/HowToMen). A second one for another group is written, not posted by us: `E:/Secure Snap/0 Lead/notes/Reddit post 2.md`, pictures in `E:/Secure Snap/pictures/Reddit pictures`.
-7. **0.2.0 is tested on the OPPO, both ways.** Next: Built in on the Android 14 and 15 emulators, release notes, then ask the owner to publish (end of the last history entry).
-8. Test phones made by us: `s34`, `s35`, `s36` in `E:/AndroidAvd-snaptest`, about 17 GB (`s37` was deleted on 2026-12-25 with the owner's OK). New ones go to `E:/Studio/avd` (`mkavd.py <version>`); `emu.sh` finds both. Keep them until 0.2.0 is out, then ask before deleting. `OPPO_agent` and `OPPO_like` in `E:/AndroidAvd` belong to **NoOff**: never touch them.
+7. **Do first:** new website pictures for 0.2.0 (list in `Website brief.md`), then the website can be updated.
+8. Test emulators `s34`, `s35`, `s36` (Android 14 to 16) are in `E:/Studio/avd` and **shared with the other projects** (rules in `E:/Studio/CLAUDE.md`). Start them with `emu-safe.sh`. Do not make or download others, and do not delete these.
 
 ## What the app is
 
@@ -47,13 +47,13 @@ The main folder's table and rules are in `E:/Secure Snap/CLAUDE.md`. Test script
 
 Build offline when possible. Do not add dependencies. Gradle deletes cached libraries unused for about 30 days; if `--offline` reports "No cached version available", run the same build once without `--offline` to restore the pinned versions (needed on 2026-12-22).
 
-Build tools live in `E:/Studio` (rules in `E:/Studio/CLAUDE.md`); nothing goes to drive C. Easiest: `powershell -ExecutionPolicy Bypass -File "E:/Secure Snap/0 Lead/tools/phone-tests/build.ps1"` (add `-Task assembleDebug` for a debug build). It sets everything below. Java 17 and the shared Gradle files are not in `E:/Studio` yet: do not move or clean them, NoOff uses them too.
+Build tools live in `E:/Studio` (rules in `E:/Studio/CLAUDE.md`); nothing goes to drive C. Easiest: `powershell -ExecutionPolicy Bypass -File "E:/Secure Snap/0 Lead/tools/phone-tests/build.ps1"` (add `-Task assembleDebug` for a debug build). It sets everything below. The Gradle files (`E:/Studio/gradle-home`) are shared with NoOff: do not clean them. Java 17 is not in `E:/Studio` yet: do not move it.
 
 PowerShell by hand:
 ```
 $env:JAVA_HOME = 'C:\Program Files\Zulu\zulu-17'
 $env:ANDROID_HOME = 'E:\Studio'
-$env:GRADLE_USER_HOME = 'E:\NoOff\2 Gradle cache\gradle-home'
+$env:GRADLE_USER_HOME = 'E:\Studio\gradle-home'
 $env:ANDROID_USER_HOME = 'E:\Studio\android-user'
 $env:TEMP = 'E:\Studio\build-temp'; $env:TMP = $env:TEMP
 $env:DEBUG_KEYSTORE_PATH = "$env:USERPROFILE\.android\debug.keystore"   # keep: another debug key cannot update the app on the phones
@@ -193,3 +193,71 @@ Entries up to 2026-12-24 are in `docs/HISTORY.md`, unchanged. Read them only whe
 - **History split:** 51 entries moved unchanged to `docs/HISTORY.md`; checked, no line lost. This file went from 113 to 30 KB.
 - **Commit:** all of 0.2.0 on branch `release-0.2.0`, not pushed. `main` is still 0.1.3, as on GitHub. This repository is public: keep private details in `E:/Secure Snap/0 Lead/notes/private-notes.md`.
 - **Kept:** `s34` to `s36`, the test clips, and `E:/Android Studio` (3.8 GB, only for Google's lab phones; the owner decides).
+
+### 2026-12-25 (0.2.0 code uploaded as a branch; Gradle files moved to E:/Studio)
+- **Pushed with the owner's yes:** branch `release-0.2.0` (commit `f2af53c`). `main` and the public download are still 0.1.3.
+- **Gradle files** moved by the owner's wish from `E:/NoOff/2 Gradle cache/gradle-home` to `E:/Studio/gradle-home` (24,051 files, compared, identical). The link that was left at the old place is gone too (deleted the same day, see `E:/Studio/CLAUDE.md`); use only `E:/Studio/gradle-home`. Paths corrected here, in NoOff's guides (three files in `E:/NoOff/1 Code` are changed but not committed) and in `E:/Studio/CLAUDE.md`.
+- **Proof:** release build from the new place; the APK differs from the tested one only in `META-INF/version-control-info.textproto` (the commit number), so its SHA-256 now changes with every commit. NoOff finds all 1117 libraries offline through the new path and through the link; NoOff was not built.
+- **Stopped by the owner before a result:** Built in on Android 15 (`own-emu.sh`). Emulator closed.
+- **Pending before publishing 0.2.0:** Built in on Android 15 and 14; release notes; `Website brief.md` (still says Shizuku is needed); merge into `main`.
+
+### 2026-12-25 (emulators moved to E:/Studio/avd, shared by all projects)
+- By the owner's wish `s34`, `s35`, `s36` moved from `E:/AndroidAvd-snaptest` (now gone) to `E:/Studio/avd`; same files and sizes. Rule in `E:/Studio/CLAUDE.md` and the owner's global `CLAUDE.md`: use these three, make or download no others. NoOff's two OPPO emulators and Vocab's `vocab-ocr-34` were deleted by the owner.
+
+### 2026-12-25, 22:15 (HANDOVER to a new chat)
+- **Done in this chat:** 0.2.0 finished (recorder, built-in helper, update check, four bug fixes) and tested on the OPPO; folders tidied; Gradle files and emulators moved to `E:/Studio`; `AGENTS.md` split; code pushed as a branch. Details in the entries above.
+- **Files changed since the commit, not committed:** this file only (log entries). In `E:/NoOff/1 Code`, three guide files are changed and wait for NoOff's own chat to commit them.
+- **Running when this was written:** emulators `emulator-5570` (`s34`, Android 14) and `emulator-5580` (`s35`, Android 15), started by this chat, and two helpers testing Built in on them with `own-emu.sh`, `own-test.sh`, `rec-more.sh`, `rec-private.sh`. **No result was known yet.** The old chat adds the results below this entry when they arrive. If nothing is below, count the test as not done and run it again.
+- **Decisions by the owner:** one app with both ways (Built in or Shizuku); use only the three shared emulators, for Android 17 use the OPPO; nothing on drive C; ask before deleting; the PC restart is the owner's to do, later.
+- **Dead ends, do not retry:** protected policy 2 (THROW_EXCEPTION) crashed the OPPO's system; Android 12-13 and Xiaomi HyperOS cannot capture protected screens; Claude cannot open reddit.com; removing the empty `E:/Secure Snap/_trigger-test` fails while a program holds it (try after a restart); the Netflix profiles need the owner.
+- **Open:** Built in never run on a real phone other than the OPPO, nor after a restart of the OPPO; the app size grew to 21.6 MB; 0.1.3 users get no update message.
+- **Exact next steps:**
+  1. The PC clean-up the owner approved: list, exact words and cautions in `E:/Secure Snap/0 Lead/notes/private-notes.md`, section "PC clean-up approved on 2026-12-25". Nothing of it is done yet.
+  2. Results of Built in on Android 14 and 15 (below, or run the tests again). Then close both emulators.
+  3. Write the 0.2.0 release notes (mention the "Starting" bug, that Built in is new, and that 0.1.3 has no update check) and update `0 Lead/notes/Website brief.md` (still says Shizuku is needed).
+  4. Ask the owner before each of: commit, merge into `main`, push, publish the release.
+
+### 2026-12-25 (PC clean-up started, new chat)
+- **Checked against the log:** branch, commit, tested APK (`be801598eba5`) and paths match. One mismatch corrected: the old Gradle folder link in `E:/NoOff` no longer exists; everything uses `E:/Studio/gradle-home`.
+- **Deleted with the owner's yes:** the Android 17 emulator image (2.7 GB; no emulator used it) and an old backup copy (3.9 GB; compared with the main copy again first). E: went from 28 to 35 GB free. `E:/Studio/CLAUDE.md` and `mkavd.py` no longer list version 37.
+- **Not done here, by the owner's decision:** Office log files (another agent does it); Office logging stays on.
+- **Clean-up otherwise finished** (details in `private-notes.md`). **Waiting:** only the saved states of the three emulators, after the Android 14 and 15 tests.
+- **Android 14 and 15 tests:** still running in the old chat's helpers. The owner will pass on their report: do not start, stop or repeat them before that.
+
+### 2026-12-25 (old chat: Built in on Android 14 passed)
+- **Passed on `s34` (`emulator-5570`), Shizuku removed:** pairing, three protected screenshots (also after a force-stop and with Wireless debugging off), record, screen off, cancel, rotation, force-stop while recording, "Secure Snap only"; no crash. Run by a helper; files, processes and crash log checked afterwards.
+- **Needed help, test script side:** `own-pair.sh` sets only `development_settings_enabled`, so Android 14 opened the page for switched-off Developer options until Build number was tapped; it also does not scroll to Wireless debugging. Fix the script before the next run.
+- **App point to look at, not a failure:** on Android 14, Pair opened Developer options at the top instead of at Wireless debugging.
+- The recorder first refused for low memory (3.5 GB emulator) and worked after apps were closed.
+- **Android 15 (`emulator-5580`): still running**, its result follows. `emulator-5570` is no longer needed and was closed by the old chat.
+
+### 2026-12-25 (old chat: Android 15 has no result, handed to another agent)
+- **Built in on Android 15 is NOT tested.** The first run got no further than pairing: the script did not scroll to Wireless debugging, then `emulator-5580` froze (`offline`). A second run was stopped by the owner before a result; another agent does this test.
+- `own-pair.sh` now scrolls to Wireless debugging (syntax checked, not proven in a full run). The old chat has stopped its test commands and closed its emulators. It does nothing more here.
+
+### 2026-12-25, 22:55 (Android 15 test: cause of the "frozen" emulator found, test paused)
+- **Owner's yes:** this chat runs Built in on Android 15. **No app result yet.** Pairing was never completed; no code reached the app.
+- **`emulator-5580` was never frozen.** In Android 15 the "Use developer options" bar floats over the list. The script tapped "Wireless debugging" while that row was under the bar, which switched Developer options and USB debugging off, so adb said `offline`, also after every restart. Repaired without a wipe: Build number seven times, then USB debugging on, using the emulator console (`adb emu event mouse`, `adb emu screenrecord screenshot`), which works without adb shell.
+- **Scripts changed:** `any.sh` has `tapclear` (taps only a row clear of the bar); `own-pair.sh` uses it with slower scrolling; `own-emu.sh` turns off the keyboard's stylus introduction (it covered the code field) and gives pairing 110 s instead of 75. Not yet proven in a full run. `demo-secure.apk` was installed again on `s35`.
+- **One crash of Android itself, not of the app:** `system_server` aborted in `AdbDebuggingManager` (`native_pairing_wait`, "destroyed mutex") while the pairing window was used under heavy load; `/data/tombstones/tombstone_02` on `s35`. If it comes back on a quiet PC, look again.
+- **Paused** because Vocab and NoOff were building at the same time (processor 100%, 2 GB left to allocate). The emulator is closed. Next: `emu-safe.sh 35 5570 4608`, `own-emu.sh`, `own-test.sh`, `rec-more.sh`, `rec-private.sh`, only when no build runs.
+
+### 2026-12-25, 23:40 (Built in passed on Android 15; clean-up finished)
+- **Passed on `s35` (4.5 GB memory), Shizuku removed, build `deb6daed9da3` (same code as the tested APK):** pairing with the repaired script from start to end; three protected screenshots (also after a force-stop and with Wireless debugging off; picture looked at); record and stop (241 frames), screen off, cancel, rotation, "Secure Snap only". Frames looked at. No crash of the app, and Android did not crash again.
+- **Force-stop while recording:** as known on every version, the video stays hidden (`.pending-...`) in Movies. The file is complete and playable (100 frames), so the app could offer it at the next start: an idea, not approved.
+- **Small thing seen:** Android's list of paired devices shows the app as "@unknown". A name such as "Secure Snap" would be clearer; idea, not approved.
+- **Scripts:** the changes of the 22:55 entry are now proven. `own-pair.sh` also waits for the app's first screen and stops if the Helper screen does not open.
+- **Emulators' saved states deleted with the owner's yes** (three `ram.img`, 11 GB); `s35` was started afterwards and works. The emulator makes this file again at every start, so `emu-safe.sh` now deletes it when the emulator ends (this last change: syntax check only). No emulator is running.
+- **Next:** 0.2.0 release notes and `Website brief.md`. Nothing committed.
+
+### 2026-12-25 (0.2.0 release notes and website brief written)
+- **Written, not published:** `0 Lead/notes/Release notes 0.2.0.md`, in the style of the 0.1.3 notes, and `Website brief.md` for 0.2.0. Facts compared with the code, the README and this log. The owner has not read them yet.
+- **Corrected in the brief:** Shizuku optional, internet permission (update check only), GPL-3.0, Samsung confirmed by one user, Xiaomi HyperOS 2 not supported, 22 MB.
+- **Left:** website pictures are from 0.1.2 ("Shizuku" row, no Record button) and must be taken again; the list is in the brief.
+- No app code changed, nothing committed.
+
+### 2026-12-25 (0.2.0 published)
+- **With the owner's yes:** `main` moved forward to `f2af53c`, tag `v0.2.0`, release at https://github.com/sazenlabs/secure-snap/releases/tag/v0.2.0 with the notes from `0 Lead/notes/Release notes 0.2.0.md`.
+- **APK:** SHA-256 `deb6daed9da3`, built from `f2af53c`, release key checked; this is the file tested on Android 15. Downloaded again without signing in: identical. Copy in `builds/release`.
+- **Not tested:** updating a phone from the public 0.1.3 with this exact file, and the update message inside the app (0.1.3 has no update check).
+- **Left:** website pictures, website page, Reddit post 2 (both by the owner).
