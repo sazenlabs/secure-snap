@@ -40,8 +40,21 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.SecureFlagPolicy
 import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.widget.Toast
+import android.widget.VideoView
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
@@ -100,7 +113,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,7 +126,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -123,10 +135,10 @@ import androidx.compose.ui.unit.sp
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
-import rikka.shizuku.Shizuku
 
 /** Owner-facing privacy choices for the app's own window. */
 object AppPrivacy {
@@ -155,9 +167,7 @@ class MainActivity : ComponentActivity() {
 
     private var refresh by mutableStateOf(0)
     private var theme by mutableStateOf(ThemeMode.MaterialYou)
-    private val permissionListener = Shizuku.OnRequestPermissionResultListener { _, _ -> refresh++ }
-    private val binderReceived = Shizuku.OnBinderReceivedListener { runOnUiThread { refresh++ } }
-    private val binderDead = Shizuku.OnBinderDeadListener { runOnUiThread { refresh++ } }
+    private val accessChanged: () -> Unit = { runOnUiThread { refresh++ } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -167,9 +177,7 @@ class MainActivity : ComponentActivity() {
         theme = ThemePrefs.get(this)
         ThemePrefs.apply(this, theme)
         enableEdgeToEdge()
-        Shizuku.addRequestPermissionResultListener(permissionListener)
-        Shizuku.addBinderReceivedListener(binderReceived)
-        Shizuku.addBinderDeadListener(binderDead)
+        HelperAccess.addListener(accessChanged)
 
         val perms = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= 33) {
@@ -194,9 +202,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        Shizuku.removeRequestPermissionResultListener(permissionListener)
-        Shizuku.removeBinderReceivedListener(binderReceived)
-        Shizuku.removeBinderDeadListener(binderDead)
+        HelperAccess.removeListener(accessChanged)
         super.onDestroy()
     }
 }
@@ -210,6 +216,9 @@ private enum class Screen { Home, Settings }
 private fun App(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMode) -> Unit, onChanged: () -> Unit) {
     // Saveable: picking Light/Dark recreates the activity, and we want to stay on Settings.
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
+    val context = LocalContext.current
+    // refreshKey changes on resume; the check itself runs at most once a day, and only if switched on.
+    LaunchedEffect(refreshKey) { Updates.checkIfDue(context) }
     Crossfade(targetState = screen, label = "screen") { s ->
         when (s) {
             Screen.Home -> HomeScreen(refreshKey, onChanged, onSettings = { screen = Screen.Settings })
@@ -297,11 +306,13 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
                     )
                 }
 
+                UpdateCard()
+
                 WatcherCard(
                     status = status,
                     watcher = watcher,
                     enabled = enabled,
-                    setupStepsLeft = setupSteps(context, onChanged).count { !it.done },
+                    setupStepsLeft = HelperAccess.setupSteps(context, onChanged).count { !it.done },
                     countdown = SnapClient.countdown,
                     onToggle = ::toggleWatcher,
                     onCapture = {
@@ -313,14 +324,14 @@ private fun HomeScreen(refreshKey: Int, onChanged: () -> Unit, onSettings: () ->
                     },
                     onHelp = { showHelp = true },
                     onSetup = onSettings,
-                    onOpenShizuku = {
+                    onFixAccess = {
                         runCatching {
                             context.startActivity(
-                                SnapClient.shizukuIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                HelperAccess.fixIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
                         }
                     },
-                    onAllow = { Shizuku.requestPermission(0) },
+                    onAllow = { HelperAccess.requestPermission() },
                 )
 
                 RecentCaptures(
@@ -410,7 +421,7 @@ private fun WatcherCard(
     onCapture: () -> Unit,
     onHelp: () -> Unit,
     onSetup: () -> Unit,
-    onOpenShizuku: () -> Unit,
+    onFixAccess: () -> Unit,
     onAllow: () -> Unit,
 ) {
     val ready = status == SnapClient.Status.Ready
@@ -421,7 +432,7 @@ private fun WatcherCard(
         when {
             !enabled -> R.string.watcher_title_off
             active -> R.string.watcher_title_on
-            blocked -> R.string.watcher_title_blocked
+            blocked -> HelperAccess.text(R.string.watcher_title_blocked)
             else -> R.string.watcher_title_starting
         },
     )
@@ -429,9 +440,9 @@ private fun WatcherCard(
         when {
             !enabled -> R.string.watcher_body_off
             active -> R.string.watcher_body_on
-            status == SnapClient.Status.ShizukuMissing -> R.string.watcher_body_shizuku
-            status == SnapClient.Status.NeedsPermission -> R.string.watcher_body_permission
-            else -> R.string.watcher_body_starting
+            status == SnapClient.Status.NotRunning -> HelperAccess.text(R.string.watcher_body_shizuku)
+            status == SnapClient.Status.NeedsPermission -> HelperAccess.text(R.string.watcher_body_permission)
+            else -> HelperAccess.text(R.string.watcher_body_starting)
         },
     )
     val attention = LocalAttentionColors.current
@@ -476,11 +487,11 @@ private fun WatcherCard(
                 Text(body, fontSize = 15.sp, lineHeight = 21.sp)
 
                 when (status) {
-                    SnapClient.Status.ShizukuMissing -> Button(
-                        onClick = onOpenShizuku,
+                    SnapClient.Status.NotRunning -> Button(
+                        onClick = onFixAccess,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                         shape = RoundedCornerShape(14.dp),
-                    ) { Text(stringResource(R.string.action_open_shizuku), fontWeight = FontWeight.SemiBold) }
+                    ) { Text(stringResource(HelperAccess.text(R.string.action_open_shizuku)), fontWeight = FontWeight.SemiBold) }
                     SnapClient.Status.NeedsPermission -> Button(
                         onClick = onAllow,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -491,13 +502,13 @@ private fun WatcherCard(
 
                 HorizontalDivider(color = content.copy(alpha = .18f))
                 StatusRow(
-                    label = stringResource(R.string.status_shizuku),
+                    label = stringResource(HelperAccess.text(R.string.status_shizuku)),
                     detail = stringResource(if (ready) R.string.shizuku_detail else R.string.shizuku_detail_needed),
                     ok = ready,
                     value = when (status) {
                         SnapClient.Status.Ready -> stringResource(R.string.status_connected)
                         SnapClient.Status.NeedsPermission -> stringResource(R.string.status_permission_needed)
-                        SnapClient.Status.ShizukuMissing -> stringResource(R.string.status_not_running)
+                        SnapClient.Status.NotRunning -> stringResource(R.string.status_not_running)
                     },
                 )
                 HorizontalDivider(color = content.copy(alpha = .18f))
@@ -541,6 +552,7 @@ private fun WatcherCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (Recorder.supported()) RecordButton(ready)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -560,6 +572,63 @@ private fun WatcherCard(
         }
     }
 }
+
+@Composable
+private fun RecordButton(ready: Boolean) {
+    val context = LocalContext.current
+    val state = Recorder.state
+    // A running recording keeps its Stop button even if Shizuku drops out.
+    if (!ready && state == Recorder.State.Idle) return
+    val recording = state is Recorder.State.Recording
+
+    OutlinedButton(
+        onClick = {
+            // Read at tap time, not from the composition that created this lambda.
+            when (Recorder.state) {
+                Recorder.State.Idle -> Recorder.start(context)
+                is Recorder.State.Countdown, is Recorder.State.Recording -> Recorder.stop(context)
+                Recorder.State.Finishing -> Unit
+            }
+        },
+        enabled = state != Recorder.State.Finishing,
+        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 52.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.5.dp, if (recording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (recording) MaterialTheme.colorScheme.error else Color.Transparent,
+            contentColor = if (recording) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        if (recording) {
+            // The square "stop" mark.
+            Box(Modifier.size(14.dp).background(MaterialTheme.colorScheme.onError, RoundedCornerShape(3.dp)))
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(
+            when (state) {
+                Recorder.State.Idle -> stringResource(R.string.action_record)
+                is Recorder.State.Countdown -> stringResource(R.string.record_countdown, state.left)
+                is Recorder.State.Recording -> stringResource(R.string.record_stop, clockText(state.seconds * 1000L))
+                Recorder.State.Finishing -> stringResource(R.string.record_saving)
+            },
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+    if (state == Recorder.State.Idle) {
+        val minutes = Recorder.MAX_SECONDS / 60
+        Text(
+            pluralStringResource(R.plurals.record_hint, minutes, Recorder.COUNTDOWN_SECONDS, minutes),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            textAlign = TextAlign.Center,
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** m:ss */
+private fun clockText(ms: Long): String = DateUtils.formatElapsedTime(ms / 1000).removePrefix("0")
 
 @Composable
 private fun StatusRow(label: String, detail: String?, ok: Boolean, value: String) {
@@ -618,7 +687,7 @@ private fun HelpDialog(unsupported: Boolean, onDismiss: () -> Unit) {
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(stringResource(R.string.help_step_1), fontSize = 14.sp)
+                Text(stringResource(HelperAccess.text(R.string.help_step_1)), fontSize = 14.sp)
                 Text(stringResource(R.string.help_step_2), fontSize = 14.sp)
                 Text(stringResource(R.string.help_step_3), fontSize = 14.sp)
                 Text(
@@ -646,8 +715,11 @@ private fun rememberCaptureItems(context: Context): List<CaptureStore.Item> {
     var items by remember { mutableStateOf<List<CaptureStore.Item>>(emptyList()) }
     val scope = rememberCoroutineScope()
     DisposableEffect(context) {
+        var loading: Job? = null
         fun refresh() {
-            scope.launch {
+            // Only the newest listing may win; an older, slower one must not overwrite it.
+            loading?.cancel()
+            loading = scope.launch {
                 items = withContext(Dispatchers.IO) { CaptureStore.list(context) }
             }
         }
@@ -660,11 +732,18 @@ private fun rememberCaptureItems(context: Context): List<CaptureStore.Item> {
             true,
             galleryObserver,
         )
+        context.contentResolver.registerContentObserver(
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+            true,
+            galleryObserver,
+        )
 
         val capturesDir = File(context.filesDir, "captures").apply { mkdirs() }
         val fileObserver = object : FileObserver(
             capturesDir.absolutePath,
-            FileObserver.CREATE or FileObserver.DELETE or FileObserver.MOVED_FROM or FileObserver.MOVED_TO,
+            // CLOSE_WRITE: a recording is only complete once it is closed, long after it was created.
+            FileObserver.CREATE or FileObserver.CLOSE_WRITE or FileObserver.DELETE or
+                FileObserver.MOVED_FROM or FileObserver.MOVED_TO,
         ) {
             override fun onEvent(event: Int, path: String?) = refresh()
         }.also { it.startWatching() }
@@ -711,14 +790,25 @@ private fun RecentCaptures(
         if (items.isEmpty()) return
         scope.launch {
             var moved = 0
+            var videos = 0
             withContext(Dispatchers.IO) {
-                items.forEach { if (CaptureStore.moveToGallery(context, it)) moved++ }
+                items.forEach {
+                    if (CaptureStore.moveToGallery(context, it)) {
+                        moved++
+                        if (it.isVideo) videos++
+                    }
+                }
             }
             selecting = false
             selected = emptySet()
             onMessage(
                 context.getString(
-                    if (moved > 0) R.string.moved_to_gallery else R.string.move_failed,
+                    when {
+                        moved == 0 -> R.string.move_failed
+                        videos == 0 -> R.string.moved_to_gallery
+                        videos == moved -> R.string.moved_videos_to_gallery
+                        else -> R.string.moved_mixed_to_gallery
+                    },
                     moved,
                 ),
             )
@@ -877,10 +967,18 @@ private fun CaptureCard(
 ) {
     val context = LocalContext.current
     var thumb by remember(item.uri) { mutableStateOf<Bitmap?>(null) }
+    var loaded by remember(item.uri) { mutableStateOf(false) }
     LaunchedEffect(item.uri) {
         thumb = withContext(Dispatchers.IO) { CaptureStore.thumbnail(context, item.uri, 700, 1000) }
+        loaded = true
     }
     val time = captureTime(item.date)
+    val duration = item.durationMs?.let { clockText(it) }
+    val description = when {
+        !item.isVideo -> stringResource(R.string.capture_content_description, time)
+        duration == null -> stringResource(R.string.video_content_description, time)
+        else -> stringResource(R.string.video_content_description_length, time, duration)
+    }
 
     Card(
         modifier = modifier.combinedClickable(
@@ -905,15 +1003,33 @@ private fun CaptureCard(
                     if (bitmap != null) {
                         androidx.compose.foundation.Image(
                             bitmap = bitmap.asImageBitmap(),
-                            contentDescription = stringResource(R.string.capture_content_description, time),
+                            contentDescription = description,
                             contentScale = ContentScale.Crop,
                             // The default filter makes shrunken screenshots look jagged.
                             filterQuality = FilterQuality.High,
                             modifier = Modifier.fillMaxSize(),
                         )
-                    } else {
+                    } else if (!item.isVideo || !loaded) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    } else {
+                        Box(Modifier.fillMaxSize().semantics { contentDescription = description })
+                    }
+                    if (item.isVideo) {
+                        // The description above already says it is a video and how long it is.
+                        Row(
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(8.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.Black.copy(alpha = .7f))
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
+                                .clearAndSetSemantics {},
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            if (duration != null) Text(duration, color = Color.White, fontSize = 13.sp)
                         }
                     }
                 }
@@ -964,28 +1080,30 @@ private fun CaptureViewer(
     val pager = rememberPagerState(initialPage = initialIndex, pageCount = { captures.size })
     var confirm by remember { mutableStateOf(false) }
     val current = captures.getOrNull(pager.currentPage)
-    val location = if (current?.uri?.authority == MediaStore.AUTHORITY) {
-        stringResource(R.string.location_gallery)
-    } else {
-        stringResource(R.string.location_app)
-    }
-    val deletedMessage = stringResource(R.string.screenshot_deleted)
-    val deleteFailedMessage = stringResource(R.string.screenshot_delete_failed)
+    val video = current?.isVideo == true
+    val location = stringResource(
+        when {
+            current?.uri?.authority != MediaStore.AUTHORITY -> R.string.location_app
+            video -> R.string.location_gallery_video
+            else -> R.string.location_gallery
+        },
+    )
+    val deletedMessage = stringResource(if (video) R.string.video_deleted else R.string.screenshot_deleted)
+    val deleteFailedMessage =
+        stringResource(if (video) R.string.video_delete_failed else R.string.screenshot_delete_failed)
 
-    // The viewer is a separate window, so the Activity's FLAG_SECURE does not follow it.
-    val dialogView = LocalView.current
+    // The viewer is a separate window, so it is told to be secure the same way as the Activity.
     val allowOwnScreenshots = AppPrivacy.allowsOwnScreenshots(context)
-    SideEffect {
-        (dialogView.parent as? DialogWindowProvider)?.window?.let { window ->
-            AppPrivacy.applyWindowFlags(window, allowOwnScreenshots)
-        }
-    }
 
     BackHandler(onBack = onDismiss)
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = true,
+            securePolicy = if (allowOwnScreenshots) SecureFlagPolicy.SecureOff else SecureFlagPolicy.SecureOn,
+        ),
     ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -1000,7 +1118,7 @@ private fun CaptureViewer(
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        stringResource(R.string.viewer_title),
+                        stringResource(if (video) R.string.viewer_title_video else R.string.viewer_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -1022,8 +1140,16 @@ private fun CaptureViewer(
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                // Keeps the same capture on screen when a new one is added in front of it.
+                key = { captures.getOrNull(it)?.uri?.toString() ?: it },
             ) { page ->
-                ZoomableCapture(captures[page])
+                val item = captures[page]
+                if (item.isVideo) {
+                    // Only the settled page gets a player, so paging away releases it.
+                    VideoCapture(item, active = pager.settledPage == page, secure = !allowOwnScreenshots)
+                } else {
+                    ZoomableCapture(item)
+                }
             }
 
             Row(
@@ -1131,6 +1257,158 @@ private fun ZoomableCapture(item: CaptureStore.Item) {
     }
 }
 
+@Composable
+private fun VideoCapture(item: CaptureStore.Item, active: Boolean, secure: Boolean) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var poster by remember(item.uri) { mutableStateOf<Bitmap?>(null) }
+    var view by remember(item.uri) { mutableStateOf<VideoView?>(null) }
+    var player by remember(item.uri) { mutableStateOf<MediaPlayer?>(null) }
+    var playing by remember(item.uri) { mutableStateOf(false) }
+    var started by remember(item.uri) { mutableStateOf(false) }
+    var failed by remember(item.uri) { mutableStateOf(false) }
+    var position by remember(item.uri) { mutableIntStateOf(0) }
+    var duration by remember(item.uri) { mutableIntStateOf(item.durationMs?.toInt() ?: 0) }
+
+    LaunchedEffect(item.uri) {
+        poster = withContext(Dispatchers.IO) { CaptureStore.videoFrame(context, item.uri, 1080, 2400) }
+    }
+    DisposableEffect(item.uri, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                view?.pause()
+                playing = false
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(playing) {
+        while (playing) {
+            view?.let { position = it.currentPosition }
+            delay(200)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (active && !failed) {
+                AndroidView(
+                    factory = { viewContext ->
+                        VideoView(viewContext).apply {
+                            // Must be set before the surface is created.
+                            setSecure(secure)
+                            // The videos are silent, so do not stop the user's music.
+                            setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
+                            setOnPreparedListener { prepared ->
+                                player = prepared
+                                duration = prepared.duration
+                                // Also runs again after the app was in the background.
+                                prepared.seekTo(position.coerceAtLeast(1).toLong(), MediaPlayer.SEEK_CLOSEST)
+                            }
+                            setOnCompletionListener {
+                                playing = false
+                                position = duration
+                            }
+                            setOnErrorListener { _, _, _ ->
+                                playing = false
+                                failed = true
+                                true
+                            }
+                            setVideoURI(item.uri)
+                            view = this
+                        }
+                    },
+                    // Paged away or closed: free the player.
+                    onRelease = {
+                        it.stopPlayback()
+                        view = null
+                        player = null
+                        playing = false
+                        started = false
+                        position = 0
+                    },
+                )
+            }
+            // Covers the empty surface until the user first presses play.
+            val frame = poster
+            if (frame != null && (!started || failed)) {
+                androidx.compose.foundation.Image(
+                    bitmap = frame.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().background(Color.Black),
+                )
+            }
+            if (failed) {
+                Text(
+                    stringResource(R.string.video_play_failed),
+                    modifier = Modifier.background(Color.Black.copy(alpha = .7f)).padding(12.dp),
+                    color = Color.White,
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val label = stringResource(if (playing) R.string.video_pause else R.string.video_play)
+            IconButton(
+                onClick = {
+                    val video = view
+                    if (video != null) {
+                        if (video.isPlaying) {
+                            video.pause()
+                            playing = false
+                        } else {
+                            if (duration > 0 && position >= duration) {
+                                position = 0
+                                video.seekTo(0)
+                            }
+                            video.start()
+                            started = true
+                            playing = true
+                        }
+                    }
+                },
+                enabled = player != null && !failed,
+                modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+            ) {
+                if (playing) {
+                    // There is no pause icon in the small icon set.
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        repeat(2) { Box(Modifier.width(5.dp).height(18.dp).background(Color.White)) }
+                    }
+                } else {
+                    Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(32.dp))
+                }
+            }
+            val seekLabel = stringResource(R.string.video_position)
+            Slider(
+                value = position.coerceIn(0, duration).toFloat(),
+                onValueChange = {
+                    position = it.toInt()
+                    started = true
+                    player?.seekTo(it.toLong(), MediaPlayer.SEEK_CLOSEST)
+                },
+                valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
+                enabled = player != null && !failed,
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = Color.White,
+                    inactiveTrackColor = Color.White.copy(alpha = .3f),
+                ),
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { contentDescription = seekLabel },
+            )
+            Text(
+                stringResource(R.string.video_time, clockText(position.toLong()), clockText(duration.toLong())),
+                color = Color.White,
+                fontSize = 13.sp,
+            )
+        }
+    }
+}
+
 /** "Today, 18:21", or the date and time for older captures, in the phone's own format. */
 @Composable
 private fun captureTime(time: Long): String {
@@ -1154,85 +1432,13 @@ private fun relativeTime(time: Long): String =
 
 private fun shareCapture(context: Context, uri: Uri) {
     val send = Intent(Intent.ACTION_SEND)
-        .setType("image/png")
+        .setType(CaptureStore.mimeType(uri))
         .putExtra(Intent.EXTRA_STREAM, uri)
         .apply { clipData = ClipData.newRawUri(null, uri) }
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     runCatching {
         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
-}
-
-private class SetupStep(
-    val title: String,
-    val detail: String,
-    val done: Boolean,
-    /** False when an earlier step must be done first; its buttons are disabled. */
-    val ready: Boolean = true,
-    val actions: List<Pair<String, () -> Unit>>,
-)
-
-/** The one-time setup steps, with shortcuts. Read fresh each time, so ticks follow the real state. */
-private fun setupSteps(context: android.content.Context, onChanged: () -> Unit): List<SetupStep> {
-    val prefs = context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-    val power = context.getSystemService(PowerManager::class.java)
-    // Official app or a fork; null with Sui (root), which has no app and starts at boot by itself.
-    val shizuku = SnapClient.shizukuManager(context)
-    fun open(intent: Intent) {
-        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    }
-
-    val installed = SnapClient.shizukuInstalled(context)
-    val running = Shizuku.pingBinder()
-    return listOf(
-        SetupStep(
-            context.getString(R.string.setup_install_title),
-            context.getString(R.string.setup_install_detail),
-            done = installed,
-            actions = listOf(context.getString(R.string.action_get_shizuku) to { open(SnapClient.shizukuIntent(context)) }),
-        ),
-        SetupStep(
-            context.getString(R.string.setup_start_title),
-            context.getString(R.string.setup_start_detail),
-            done = running, ready = installed,
-            actions = listOf(context.getString(R.string.action_open_shizuku) to { open(SnapClient.shizukuIntent(context)) }),
-        ),
-        SetupStep(
-            context.getString(R.string.setup_allow_title),
-            context.getString(R.string.setup_allow_detail),
-            done = running && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED, ready = running,
-            actions = listOf(context.getString(R.string.action_allow) to { Shizuku.requestPermission(0) }),
-        ),
-        SetupStep(
-            context.getString(R.string.setup_boot_title),
-            context.getString(R.string.setup_boot_detail),
-            done = prefs.getBoolean("shizuku_boot_confirmed", false) || (running && shizuku == null), ready = installed,
-            actions = listOf(
-                context.getString(R.string.action_open_shizuku) to { open(SnapClient.shizukuIntent(context)) },
-                context.getString(R.string.action_done) to {
-                    prefs.edit().putBoolean("shizuku_boot_confirmed", true).apply()
-                    onChanged()
-                },
-            ),
-        ),
-        SetupStep(
-            context.getString(R.string.setup_battery_title),
-            context.getString(R.string.setup_battery_detail),
-            done = power.isIgnoringBatteryOptimizations(context.packageName),
-            actions = listOf(context.getString(R.string.action_allow) to {
-                open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
-            }),
-        ),
-        SetupStep(
-            context.getString(R.string.setup_battery_shizuku_title),
-            context.getString(R.string.setup_battery_shizuku_detail),
-            done = if (shizuku == null) running else power.isIgnoringBatteryOptimizations(shizuku),
-            ready = shizuku != null,
-            actions = listOf(context.getString(R.string.action_open_app_info) to {
-                open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$shizuku")))
-            }),
-        ),
-    )
 }
 
 /** Setup steps. Folds to one line once everything is done; otherwise the next step comes first. */
@@ -1364,7 +1570,48 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            SetupSection(setupSteps(context, onChanged))
+            SetupSection(HelperAccess.setupSteps(context, onChanged))
+
+            SettingsSection(stringResource(R.string.method_title)) {
+                Column(Modifier.selectableGroup()) {
+                    HelperAccess.Method.entries.forEach { choice ->
+                        val selected = HelperAccess.method == choice
+                        val own = choice == HelperAccess.Method.Own
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .selectable(
+                                    selected = selected,
+                                    onClick = {
+                                        if (!HelperAccess.choose(context, choice)) {
+                                            Toast.makeText(context, R.string.method_busy, Toast.LENGTH_SHORT).show()
+                                        }
+                                        onChanged()
+                                    },
+                                    role = Role.RadioButton,
+                                )
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            RadioMark(selected = selected)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    stringResource(if (own) R.string.method_own else R.string.method_shizuku),
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Text(
+                                    stringResource(if (own) R.string.method_own_detail else R.string.method_shizuku_detail),
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             SettingsSection(stringResource(R.string.settings_captures)) {
                 Column(Modifier.selectableGroup()) {
@@ -1409,6 +1656,55 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                             }
                         }
                     }
+                }
+            }
+
+            if (Recorder.supported()) {
+                SettingsSection(stringResource(R.string.settings_recording)) {
+                    var fps by remember { mutableStateOf(Recorder.fps(context)) }
+                    Text(stringResource(R.string.recording_fps), fontSize = 14.sp)
+                    Column(Modifier.selectableGroup()) {
+                        Recorder.FPS_CHOICES.forEach { choice ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 56.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .selectable(
+                                        selected = fps == choice,
+                                        onClick = {
+                                            Recorder.setFps(context, choice)
+                                            fps = choice
+                                        },
+                                        role = Role.RadioButton,
+                                    )
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                RadioMark(selected = fps == choice)
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text(stringResource(R.string.fps_title, choice), fontWeight = FontWeight.Medium)
+                                    Text(
+                                        stringResource(
+                                            when (choice) {
+                                                15 -> R.string.fps_15_detail
+                                                20 -> R.string.fps_20_detail
+                                                else -> R.string.fps_30_detail
+                                            },
+                                        ),
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.recording_note),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
@@ -1472,8 +1768,8 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        R.string.how_it_works_1,
-                        R.string.how_it_works_2,
+                        HelperAccess.text(R.string.how_it_works_1),
+                        HelperAccess.text(R.string.how_it_works_2),
                         R.string.how_it_works_3,
                         R.string.how_it_works_4,
                         R.string.how_it_works_5,
@@ -1486,6 +1782,8 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
                     Text(stringResource(R.string.triggers_detail), fontSize = 14.sp)
                 }
             }
+
+            SettingsSection(stringResource(R.string.settings_updates)) { UpdatesSection() }
 
             SettingsSection(stringResource(R.string.settings_feedback)) {
                 var loggingOn by remember { mutableStateOf(Diagnostics.isOn(context)) }
@@ -1559,7 +1857,7 @@ private fun SettingsScreen(refreshKey: Int, theme: ThemeMode, onTheme: (ThemeMod
     }
 }
 
-/** An About row that opens a web page in the browser; the app itself has no internet permission. */
+/** An About row that opens a web page in the browser. */
 @Composable
 private fun AboutLink(label: Int, value: Int, url: Int) {
     val context = LocalContext.current

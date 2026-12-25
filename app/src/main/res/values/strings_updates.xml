@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_updates">Updates</string>
+    <string name="updates_installed">Installed version</string>
+    <string name="updates_privacy">Asks GitHub for the latest version. Nothing about you or your captures is sent. GitHub sees your internet address, like any website you open.</string>
+    <string name="updates_check">Check for updates</string>
+    <string name="updates_checking">Checking…</string>
+    <string name="updates_latest">You have the latest version</string>
+    <string name="updates_whats_new">What\'s new in this version</string>
+    <string name="updates_available">Version %1$s is available</string>
+    <string name="updates_notes">Update notes</string>
+    <string name="updates_version">Version %1$s</string>
+    <string name="updates_no_notes">No notes for this version.</string>
+    <string name="updates_open_page">Open download page</string>
+    <string name="updates_see_notes">See notes</string>
+    <string name="updates_offline">Could not reach GitHub. Check your internet connection and try again.</string>
+    <string name="updates_rate_limited">GitHub is busy right now. Try again later.</string>
+    <string name="updates_failed">Could not check for updates. Try again later.</string>
+    <string name="updates_auto_title">Check automatically</string>
+    <string name="updates_auto_detail">Once a day at most, when you open the app.</string>
+    <string name="help_close_plain">Close</string>
+</resources>

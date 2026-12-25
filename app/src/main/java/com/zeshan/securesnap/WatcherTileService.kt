@@ -48,5 +48,5 @@ class WatcherTileService : TileService() {
 fun watcherLabel(context: Context): String = when {
     !LogcatWatcher.isEnabled(context) -> context.getString(R.string.status_off)
     LogcatWatcher.state == LogcatWatcher.State.Active -> context.getString(R.string.tile_watching)
-    else -> context.getString(R.string.tile_waiting)
+    else -> context.getString(HelperAccess.text(R.string.tile_waiting))
 }

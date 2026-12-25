@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "own_x" replaces "x" while the app uses its own helper; see HelperAccess.text -->
+    <string name="own_watcher_title_blocked">Waiting for the helper</string>
+    <string name="own_watcher_body_shizuku">Watching is switched on, but the helper is not running. Start it and watching begins by itself.</string>
+    <string name="own_watcher_body_permission">Watching is switched on, but the helper is not ready.</string>
+    <string name="own_watcher_body_starting">Connecting to the helper.</string>
+    <string name="own_status_shizuku">Helper</string>
+    <string name="own_status_waiting">Waiting for the helper</string>
+    <string name="own_action_open_shizuku">Start the helper</string>
+    <string name="own_how_it_works_1">1. Turn on Wireless debugging in Developer options and pair Secure Snap once</string>
+    <string name="own_how_it_works_2">2. Start the helper (again after each restart of the phone)</string>
+    <string name="own_help_step_1">1. Start the helper.</string>
+    <string name="own_shizuku_not_running">The helper is not running. Open Secure Snap and start it.</string>
+    <string name="own_shizuku_permission_missing">The helper is not ready. Open Secure Snap and start it.</string>
+    <string name="own_watcher_permission_title">Helper not ready</string>
+    <string name="own_watcher_waiting_title">Waiting for the helper</string>
+    <string name="own_watcher_waiting_text">Tap to start it. Watching resumes once it is running</string>
+    <string name="own_watcher_starting_text">Connecting to the helper…</string>
+    <string name="own_tile_waiting">Waiting for the helper</string>
+    <string name="own_rec_error_connect">The recorder could not be started. Check that the helper is running and try again.</string>
+
+    <!-- Setup steps in Settings -->
+    <string name="access_pair_title">Pair Secure Snap with this phone</string>
+    <string name="access_pair_detail">Needed once, through Wireless debugging.</string>
+    <string name="access_set_up">Set up</string>
+    <string name="access_start_title">Start the helper</string>
+    <string name="access_start_detail">Needed again after each restart of the phone.</string>
+    <string name="access_start">Start</string>
+
+    <!-- The helper screen -->
+    <string name="access_screen_title">Helper</string>
+    <string name="access_state_running">The helper is running. Secure Snap is ready to use.</string>
+    <string name="access_state_stopped">The helper is not running. Follow the steps below.</string>
+    <string name="access_starting">Starting the helper…</string>
+    <string name="access_step_debugging">1. Turn on Wireless debugging</string>
+    <string name="access_step_developer_detail">First turn on Developer options: in About phone, tap Build number seven times. Then come back here.</string>
+    <string name="access_step_debugging_detail">Connect to Wi-Fi. In Developer options, turn on Wireless debugging.</string>
+    <string name="access_step_debugging_on">Wireless debugging is on.</string>
+    <string name="access_open_settings">Open settings</string>
+    <string name="access_step_pair">2. Pair once</string>
+    <string name="access_step_pair_detail">Tap Pair, then open Wireless debugging and tap Pair device with pairing code. Type the code into the Secure Snap notification, without closing the window that shows the code.</string>
+    <string name="access_step_pair_done">Already paired. Pair again only if starting fails.</string>
+    <string name="access_step_notifications">Allow notifications for Secure Snap first. The pairing code is typed into one.</string>
+    <string name="access_pair">Pair</string>
+    <string name="access_pair_again">Pair again</string>
+    <string name="access_step_start">3. Start the helper</string>
+    <string name="access_step_start_detail">Wireless debugging must be on for this.</string>
+    <string name="access_privacy">The helper runs only on this phone and works only for Secure Snap. It has the same access as a computer connected with USB debugging.</string>
+
+    <!-- Pairing notification -->
+    <string name="access_channel">Pairing</string>
+    <string name="access_waiting_title">Waiting for the pairing window</string>
+    <string name="access_waiting_text">Open Wireless debugging and tap Pair device with pairing code.</string>
+    <string name="access_code_title">Enter the pairing code</string>
+    <string name="access_code_text">Keep the window with the code open. Unfold this notification, tap Enter code and type the six digits.</string>
+    <string name="access_code_enter">Enter code</string>
+    <string name="access_code_hint">Six-digit code</string>
+    <string name="access_code_wrong">That code did not work. Try the current one</string>
+    <string name="access_failed_title">That did not work. A new code is needed</string>
+    <string name="access_failed_text">Tap Pair device with pairing code again and enter the new code here.</string>
+    <string name="access_code_length">The code has six digits. Try again</string>
+    <string name="access_code_failed">Pairing failed. Open the pairing window again</string>
+    <string name="access_cancel">Cancel</string>
+    <string name="access_pairing">Pairing…</string>
+    <string name="access_ready">Secure Snap is ready</string>
+    <string name="access_ready_detail">The helper is running.</string>
+    <string name="access_paired_only">Paired, but the helper did not start</string>
+
+    <string name="access_error_not_found">Wireless debugging was not found. Check that it is on and that the phone is connected to Wi-Fi.</string>
+    <string name="access_error_not_paired">The phone does not know Secure Snap any more. Pair again.</string>
+    <string name="access_error_no_report">The helper was started but did not answer. Try again.</string>
+    <string name="access_error_other">Could not connect to Wireless debugging. Turn it off and on, then try again.</string>
+    <!-- The choice between the two ways -->
+    <string name="method_title">How Secure Snap gets access</string>
+    <string name="method_own">Built in</string>
+    <string name="method_own_detail">No other app needed. Uses Wireless debugging.</string>
+    <string name="method_shizuku">Shizuku</string>
+    <string name="method_shizuku_detail">For people who already use the Shizuku app.</string>
+    <string name="method_busy">Stop the recording first.</string>
+</resources>

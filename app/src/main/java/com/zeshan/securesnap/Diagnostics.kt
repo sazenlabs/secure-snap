@@ -16,7 +16,6 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import rikka.shizuku.Shizuku
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -75,7 +74,7 @@ object Diagnostics {
         writer.execute { delete(app) }
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong(KEY_SINCE, System.currentTimeMillis()).remove(KEY_UNTIL).apply()
-        log(app, "logging started, watcher ${LogcatWatcher.state}, shizuku ${SnapClient.status()}")
+        log(app, "logging started, watcher ${LogcatWatcher.state}, access ${SnapClient.status()}")
     }
 
     fun stop(context: Context) {
@@ -181,11 +180,7 @@ object Diagnostics {
         )
         head.appendLine("Saving to: ${CaptureStore.mode(context)}")
         val status = SnapClient.status()
-        val manager = SnapClient.shizukuManager(context)?.let { ", app ${versionOf(context, it)}" }.orEmpty()
-        val server = if (status == SnapClient.Status.ShizukuMissing) "" else {
-            runCatching { ", service ${Shizuku.getVersion()}, uid ${Shizuku.getUid()}" }.getOrDefault("")
-        }
-        head.appendLine("Shizuku: $status$manager$server")
+        head.appendLine(HelperAccess.reportLine(context, status))
         val since = since(context)
         var phoneLog = emptyList<String>()
         if (status == SnapClient.Status.Ready) {
@@ -261,7 +256,7 @@ object Diagnostics {
             "Test 2, Capture in 5 seconds: ${tried["delayed"] ?: 0} tried, ${outcome("delayed")}"
     }
 
-    private fun versionOf(context: Context, packageName: String): String =
+    internal fun versionOf(context: Context, packageName: String): String =
         runCatching { context.packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
 
     private fun hideAppNames(text: String): String {

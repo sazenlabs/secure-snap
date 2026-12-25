@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rec_tile">Record screen</string>
+    <string name="rec_fgs_subtype">Records the screen while the user has a recording running</string>
+    <string name="rec_channel">Screen recording</string>
+    <string name="rec_channel_result">Recording results</string>
+    <string name="rec_countdown">Recording starts in %1$d</string>
+    <string name="rec_recording">Recording %1$s of %2$s</string>
+    <string name="rec_saving">Saving the video</string>
+    <string name="rec_stop">Stop</string>
+    <string name="rec_saved_title">Recording saved</string>
+    <string name="rec_saved">Saved to %1$s as %2$s.</string>
+    <string name="rec_failed_title">Recording failed</string>
+    <string name="rec_stopped_memory">It stopped early because the phone was low on memory.</string>
+    <string name="rec_stopped_screen_off">It stopped when the screen turned off.</string>
+    <string name="rec_stopped_storage">It stopped early because the phone was almost out of storage.</string>
+    <string name="rec_stopped_capture_failed">It stopped early because the screen could not be captured.</string>
+    <string name="rec_stopped_refused">It stopped early because this phone would not let the screen be captured.</string>
+    <string name="rec_stopped_protected">It stopped because a protected video came on the screen. Those can\'t be recorded.</string>
+    <string name="rec_stopped_error">It stopped early because something went wrong.</string>
+    <string name="rec_error_unsupported">Screen recording needs Android 14 or newer.</string>
+    <string name="rec_error_memory">Not enough free memory to record. Close some apps and try again.</string>
+    <string name="rec_error_storage">Not enough free storage to record. Free up some space and try again.</string>
+    <string name="rec_error_busy">The last recording is still finishing. Try again in a moment.</string>
+    <string name="rec_error_refused">This phone would not let the screen be captured, so nothing was recorded.</string>
+    <string name="rec_error_protected">There is a protected video on the screen. Those can\'t be recorded.</string>
+    <string name="rec_error_capture">The screen could not be captured, so nothing was recorded.</string>
+    <string name="rec_error_helper">The recorder stopped working, so the video could not be saved.</string>
+    <string name="rec_error_connect">The recorder could not be started. Check that Shizuku is running and try again.</string>
+    <string name="rec_error_start">Recording could not start. Open Secure Snap and try again.</string>
+    <string name="rec_error_other">The recording could not be saved: %1$s</string>
+</resources>

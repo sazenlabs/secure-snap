@@ -3,7 +3,6 @@ package com.zeshan.securesnap
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
-import android.content.pm.PackageManager
 import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
@@ -24,19 +23,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import rikka.shizuku.Shizuku
 import kotlin.coroutines.resume
 
-/** App-side access to the Shizuku capture service, plus saving the result to the gallery. */
+/** App-side access to the capture helper, plus saving the result to the gallery. */
 object SnapClient {
 
-    enum class Status { ShizukuMissing, NeedsPermission, Ready }
+    enum class Status { NotRunning, NeedsPermission, Ready }
 
     /** [uri] is set only when the screenshot was saved; otherwise [message] says what went wrong. */
     data class SnapResult(val message: String, val uri: android.net.Uri? = null)
 
     private const val TAG = "SecureSnap"
-    const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
     /** The connected helper, if any. Shared by manual captures and the watcher. */
     @Volatile
@@ -47,31 +44,10 @@ object SnapClient {
     private val connectMutex = Mutex()
 
     fun status(): Status = when {
-        !Shizuku.pingBinder() -> Status.ShizukuMissing
-        Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED -> Status.NeedsPermission
+        !HelperAccess.running() -> Status.NotRunning
+        !HelperAccess.allowed() -> Status.NeedsPermission
         else -> Status.Ready
     }
-
-    // Defined by the Shizuku manager app. Forks must keep it for client apps to work, so it finds
-    // the official app and any fork alike, without relying on a package name.
-    private const val SHIZUKU_API_PERMISSION = "moe.shizuku.manager.permission.API_V23"
-
-    /** Package of the installed Shizuku app (official or a fork), or null if none is installed. */
-    fun shizukuManager(context: Context): String? =
-        runCatching { context.packageManager.getPermissionInfo(SHIZUKU_API_PERMISSION, 0).packageName }.getOrNull()
-
-    /** True when a Shizuku app is installed, or a Shizuku service without an app (Sui) is running. */
-    fun shizukuInstalled(context: Context): Boolean = shizukuManager(context) != null || Shizuku.pingBinder()
-
-    /** Opens the Shizuku app, or the official one's Play Store page when none is installed. */
-    fun shizukuIntent(context: Context): android.content.Intent =
-        shizukuManager(context)?.let { context.packageManager.getLaunchIntentForPackage(it) }
-            ?: android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$SHIZUKU_PACKAGE"))
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    private fun args(context: Context) = Shizuku.UserServiceArgs(
-        ComponentName(context.packageName, CaptureService::class.java.name),
-    ).daemon(false).processNameSuffix("capture").version(CaptureService.HELPER_VERSION)
 
     /**
      * Binds once and reuses the connection. Binding on every retry leaked one connection per
@@ -97,7 +73,7 @@ object SnapClient {
                     }
                     synchronized(this@SnapClient) {
                         connection = conn
-                        Shizuku.bindUserService(args(app), conn)
+                        HelperAccess.bind(app, HelperKind.Capture, conn)
                     }
                 }
             }
@@ -108,11 +84,11 @@ object SnapClient {
     }
 
     @Synchronized
-    fun disconnect(context: Context) {
+    fun disconnect(context: Context, remove: Boolean = false) {
         val conn = connection ?: return
         connection = null
         service = null
-        runCatching { Shizuku.unbindUserService(args(context.applicationContext), conn, false) }
+        runCatching { HelperAccess.unbind(context.applicationContext, HelperKind.Capture, conn, remove) }
     }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -149,8 +125,8 @@ object SnapClient {
         try {
             Diagnostics.log(context, "capture start ($source)")
             when (status()) {
-                Status.ShizukuMissing -> return@withContext SnapResult(context.getString(R.string.shizuku_not_running))
-                Status.NeedsPermission -> return@withContext SnapResult(context.getString(R.string.shizuku_permission_missing))
+                Status.NotRunning -> return@withContext SnapResult(context.getString(HelperAccess.text(R.string.shizuku_not_running)))
+                Status.NeedsPermission -> return@withContext SnapResult(context.getString(HelperAccess.text(R.string.shizuku_permission_missing)))
                 Status.Ready -> Unit
             }
             Log.i(TAG, "snap: connecting")
@@ -176,6 +152,14 @@ object SnapClient {
             )
             CaptureStatus.record(context, success = true, message = result.message)
             result
+        } catch (e: TimeoutCancellationException) {
+            // Also a CancellationException, but nobody cancelled: the helper was too slow. Tell the user.
+            Log.w(TAG, "snap timed out", e)
+            Diagnostics.log(context, "capture failed: no answer in time")
+            disconnect(context.applicationContext, remove = true)
+            val message = context.getString(R.string.error_helper_slow)
+            CaptureStatus.record(context, success = false, message = message)
+            SnapResult(message)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

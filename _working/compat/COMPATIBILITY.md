@@ -132,11 +132,11 @@ captures it after the change (91.4%).
 powershell -ExecutionPolicy Bypass -File "_working\compat\download-images.ps1" -Versions android-34,android-35,android-36
 ```
 
-Images are kept off the C: drive: `ANDROID_AVD_HOME=E:\AndroidAvd` (the default AVD data
+Images are kept off the C: drive: `ANDROID_AVD_HOME=E:\Studio\avd` (the default AVD data
 partition needs 12 GB and C: is small). Create an AVD with `avdmanager` and boot headless:
 
 ```
-$env:ANDROID_AVD_HOME='E:\AndroidAvd'
+$env:ANDROID_AVD_HOME='E:\Studio\avd'
 $env:JAVA_HOME='C:\Program Files\Zulu\zulu-17'
 echo no | E:\Studio\cmdline-tools\latest\bin\avdmanager.bat create avd -n api34 -k "system-images;android-34;google_apis;x86_64" -d pixel_6
 E:\Studio\emulator\emulator.exe -avd api34 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -port 5558

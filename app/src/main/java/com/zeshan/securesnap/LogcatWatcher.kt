@@ -21,12 +21,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import rikka.shizuku.Shizuku
 
 /**
  * Foreground service that watches for the user's normal screenshot and captures secure screens.
@@ -42,9 +42,8 @@ class LogcatWatcher : Service() {
     @Volatile private var capturing = false
     @Volatile private var lastRefusedAt = 0L
 
-    private val binderReceived = Shizuku.OnBinderReceivedListener { scope.launch { refresh() } }
-    private val binderDead = Shizuku.OnBinderDeadListener { scope.launch { refresh() } }
-    private val permissionResult = Shizuku.OnRequestPermissionResultListener { _, _ -> scope.launch { refresh() } }
+    /** Access came, went or was allowed. */
+    private val accessChanged: () -> Unit = { scope.launch { refresh() } }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -58,9 +57,8 @@ class LogcatWatcher : Service() {
             return START_NOT_STICKY
         }
         if (!listening) {
-            Shizuku.addBinderReceivedListenerSticky(binderReceived)
-            Shizuku.addBinderDeadListener(binderDead)
-            Shizuku.addRequestPermissionResultListener(permissionResult)
+            HelperAccess.addListener(accessChanged)
+            instance = this
             listening = true
         }
         refresh()
@@ -68,11 +66,8 @@ class LogcatWatcher : Service() {
     }
 
     override fun onDestroy() {
-        if (listening) {
-            Shizuku.removeBinderReceivedListener(binderReceived)
-            Shizuku.removeBinderDeadListener(binderDead)
-            Shizuku.removeRequestPermissionResultListener(permissionResult)
-        }
+        if (listening) HelperAccess.removeListener(accessChanged)
+        if (instance === this) instance = null
         watchJob?.cancel()
         watchJob = null
         // Ends the logcat pipe in the helper, which unblocks the reader.
@@ -86,7 +81,7 @@ class LogcatWatcher : Service() {
     private fun refresh() {
         if (!isEnabled(this)) return
         if (SnapClient.status() == SnapClient.Status.Ready) {
-            if (watchJob == null) startWatching()
+            if (watchJob?.isActive != true) startWatching()
         } else {
             watchJob?.cancel()
             watchJob = null
@@ -141,6 +136,10 @@ class LogcatWatcher : Service() {
                             }
                         }
                     }
+                } catch (e: TimeoutCancellationException) {
+                    // Also a CancellationException, but only the helper was slow: try again, do not end the job.
+                    Log.w(TAG, "the helper did not answer in time, trying again")
+                    Diagnostics.log(applicationContext, "watcher: helper did not answer in time")
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -222,11 +221,11 @@ class LogcatWatcher : Service() {
             state == State.Active ->
                 Triple(getString(R.string.watcher_active_title), getString(R.string.watcher_active_text), Intent(this, MainActivity::class.java))
             status == SnapClient.Status.NeedsPermission ->
-                Triple(getString(R.string.watcher_permission_title), getString(R.string.watcher_permission_text), Intent(this, MainActivity::class.java))
-            status == SnapClient.Status.ShizukuMissing ->
-                Triple(getString(R.string.watcher_waiting_title), getString(R.string.watcher_waiting_text), SnapClient.shizukuIntent(this))
+                Triple(getString(HelperAccess.text(R.string.watcher_permission_title)), getString(R.string.watcher_permission_text), Intent(this, MainActivity::class.java))
+            status == SnapClient.Status.NotRunning ->
+                Triple(getString(HelperAccess.text(R.string.watcher_waiting_title)), getString(HelperAccess.text(R.string.watcher_waiting_text)), HelperAccess.fixIntent(this))
             else ->
-                Triple(getString(R.string.watcher_starting_title), getString(R.string.watcher_starting_text), Intent(this, MainActivity::class.java))
+                Triple(getString(R.string.watcher_starting_title), getString(HelperAccess.text(R.string.watcher_starting_text)), Intent(this, MainActivity::class.java))
         }
         val stop = PendingIntent.getService(
             this, 0,
@@ -307,6 +306,18 @@ class LogcatWatcher : Service() {
             context.stopService(Intent(context, LogcatWatcher::class.java))
         }
 
+        private var instance: LogcatWatcher? = null
+
+        /** The user switched between our own helper and Shizuku. */
+        fun accessChanged() {
+            val watcher = instance ?: return
+            // Start over: the running job may still be waiting for an answer from the way just left.
+            watcher.watchJob?.cancel()
+            watcher.watchJob = null
+            setState(watcher, State.Waiting)
+            watcher.refresh()
+        }
+
         /** After a reboot or app update: brings the watcher back only if the user left it on. */
         fun resumeIfEnabled(context: Context) {
             if (isEnabled(context)) context.startForegroundService(Intent(context, LogcatWatcher::class.java))
@@ -323,7 +334,7 @@ class LogcatWatcher : Service() {
             }
             start(context)
             return when (SnapClient.status()) {
-                SnapClient.Status.ShizukuMissing -> SnapClient.shizukuIntent(context)
+                SnapClient.Status.NotRunning -> HelperAccess.fixIntent(context)
                 SnapClient.Status.NeedsPermission -> Intent(context, MainActivity::class.java)
                 SnapClient.Status.Ready -> null
             }

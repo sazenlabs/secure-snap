@@ -80,7 +80,7 @@
     <!-- Settings -->
     <string name="settings_captures">Save captures to</string>
     <string name="storage_gallery">Gallery</string>
-    <string name="storage_gallery_detail">Pictures/Screenshots. Other apps can see them.</string>
+    <string name="storage_gallery_detail">Pictures/Screenshots, videos in Movies/Secure Snap. Other apps can see them.</string>
     <string name="storage_app">Secure Snap only</string>
     <string name="storage_app_detail">Hidden from gallery and other apps.</string>
     <string name="settings_appearance">Appearance</string>
@@ -126,7 +126,7 @@
     <string name="action_create_report">Create report</string>
     <string name="action_report">Report</string>
     <string name="report_title">Secure Snap report</string>
-    <string name="report_intro">Pick what went wrong and follow the steps under it. The report never includes your pictures or what was on the screen, and nothing is sent until you send it yourself.</string>
+    <string name="report_intro">Pick what went wrong and follow the steps under it. The report never includes your pictures, videos or what was on the screen, and nothing is sent until you send it yourself.</string>
     <string name="report_question">What went wrong?</string>
     <string name="report_problem_black">The picture is black</string>
     <string name="report_problem_nothing">No picture was saved</string>
@@ -178,6 +178,7 @@
     <string name="error_empty_capture">The capture came back empty</string>
     <string name="error_secure_refused">The system refused to capture this screen. Android 12-13 allow secure layers only for system apps; use Android 14+ or an LSPosed/Magisk module that removes FLAG_SECURE.</string>
     <string name="error_protected_video">This video is protected by the app and can\'t be captured.</string>
+    <string name="error_helper_slow">The phone was too busy to take the capture. Try again.</string>
     <string name="error_capture_timeout">The system did not answer the capture request. The screen may be locked or off.</string>
 
     <!-- Notifications -->
@@ -230,4 +231,36 @@
     <string name="widget_content_description">Secure Snap watcher: %1$s. Tap to turn %2$s.</string>
     <string name="widget_turn_on">on</string>
     <string name="widget_turn_off">off</string>
+
+    <!-- Screen recording and videos -->
+    <string name="action_record">Record screen</string>
+    <plurals name="record_hint">
+        <item quantity="one">%1$d seconds to switch apps, up to %2$d minute. No sound.</item>
+        <item quantity="other">%1$d seconds to switch apps, up to %2$d minutes. No sound.</item>
+    </plurals>
+    <string name="record_countdown">Starting in %1$d. Tap to cancel</string>
+    <string name="record_stop">Stop recording (%1$s)</string>
+    <string name="record_saving">Saving video…</string>
+    <string name="settings_recording">Screen recording</string>
+    <string name="recording_fps">Frame rate</string>
+    <string name="fps_title">%1$d frames a second</string>
+    <string name="fps_15_detail">Best for phones with less memory</string>
+    <string name="fps_20_detail">Good balance</string>
+    <string name="fps_30_detail">Smoothest, uses the most memory</string>
+    <string name="recording_note">Videos have no sound and stop after 2 minutes. Protected streaming video can\'t be recorded.</string>
+    <string name="location_gallery_video">Movies/Secure Snap</string>
+    <string name="video_content_description">Screen recording, %1$s</string>
+    <string name="video_content_description_length">Screen recording, %1$s, length %2$s</string>
+    <string name="viewer_title_video">Recording</string>
+    <string name="video_play">Play</string>
+    <string name="video_pause">Pause</string>
+    <string name="video_position">Position in video</string>
+    <string name="video_time">%1$s / %2$s</string>
+    <string name="video_play_failed">Can\'t play this video</string>
+    <string name="video_deleted">Video deleted</string>
+    <string name="video_delete_failed">Could not delete the video</string>
+    <string name="moved_videos_to_gallery">Moved %1$d videos to Movies/Secure Snap</string>
+    <string name="moved_mixed_to_gallery">Moved %1$d captures. Pictures are in Pictures/Screenshots, videos in Movies/Secure Snap</string>
+    <string name="error_create_video">Could not create the video file</string>
+    <string name="error_unfinished_video">The video was not finished properly</string>
 </resources>

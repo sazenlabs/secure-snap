@@ -22,8 +22,10 @@ android {
         applicationId = "com.zeshan.securesnap"
         minSdk = 31
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.1.3"
+        versionCode = 9
+        versionName = "0.2.0"
+        // Conscrypt also ships 32-bit x86, which no phone uses.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     signingConfigs {
@@ -67,6 +69,9 @@ android {
         }
     }
 
+    // Compressed native libraries keep the download small.
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     buildFeatures {
         compose = true
         aidl = true
@@ -92,4 +97,8 @@ dependencies {
     val shizuku = "13.1.5"
     implementation("dev.rikka.shizuku:api:$shizuku")
     implementation("dev.rikka.shizuku:provider:$shizuku")
+
+    // Pairing with Wireless debugging: SPAKE2 for the pairing code, Conscrypt for TLS 1.3 key export.
+    implementation("com.github.MuntashirAkon.spake2-java:spake2-android:2.2.1")
+    implementation("org.conscrypt:conscrypt-android:2.5.3")
 }
