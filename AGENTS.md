@@ -11,15 +11,15 @@ Read this file first. It is the only handover. Do not create other handover file
 
 - **Xiaomi on Android 15: cause found, cannot be fixed by us.** HyperOS 2's window manager refuses to capture any protected window ("Secure window Can't CaptureDisplay") and never answers; the 8 s was Android's own wait for that answer. Every other system path tried on the Xiaomi 14 gave a blank image, and `mirrorDisplay` is ruled out on stock Android 15. The helper (since v20) now gives up after 3 s with an honest message, **confirmed on a real Xiaomi 14 on 2026-12-23** (refusal after exactly 3.0 s, home screen still captures). Details: last history entry.
 - **v0.1.3 (versionCode 8, helper v25)** is an older release at sazenlabs/secure-snap, published 2026-12-24. It holds the faster refusal message for Xiaomi, the diagnostic report with email, and the GPL-3.0 licence. The Email button writes to `securesnap@sazen.net`.
-- **0.2.0 (versionCode 9, helper v25, recorder helper v2) is the public version, published 2026-12-25** (tag `v0.2.0` = `f2af53c`, on `main`). It passed on Android 14, 15 and 16 emulators and on the OPPO. Since 2026-12-25 it also works **without Shizuku** (built-in helper; user chooses in Settings), tested on Android 14, 15 and 16 emulators and on the OPPO (Android 17). Adds the screen recorder and the in-app update check. See the last history entry.
+- **0.2.0 (versionCode 10, helper v26, recorder helper v2) is the public version, published 2026-12-25 and replaced 2026-12-26 with the Stop buttons** (tag `v0.2.0` = `26e7849`, on `main`; the first file was versionCode 9). It passed on Android 14, 15 and 16 emulators and on the OPPO. Since 2026-12-25 it also works **without Shizuku** (built-in helper; user chooses in Settings), tested on Android 14, 15 and 16 emulators and on the OPPO (Android 17). Adds the screen recorder and the in-app update check. See the last history entry.
 
-- **In work, not committed, not published (2026-12-26): 0.2.0 again with versionCode 10**, branch `stop-option`: Stop buttons for the helper and Shizuku. See the last history entry.
+- **Next version: 0.2.1** (advice, the owner has not decided): new UI and the two display faults. See the last history entry.
 
 ## Next steps
 
 0. **Xiaomi follow-up.** Helper v20 is tested on the OPPO (Android 17) and Android 14 and 15 emulators. The 3 s message is now seen on a real Xiaomi 14. Decide with the owner whether to list Xiaomi/HyperOS on Android 14+ as not supported (website, README, Reddit post). Ask the Poco X6 Neo user whether test A fails after about 8 s (same cause).
 1. **Motorola black picture:** once 0.1.3 is out, ask the user for Settings > Feedback > Create report > The picture is black, and to follow the steps shown. How to read it is in the two 2026-12-24 entries about 0.1.3 in `docs/HISTORY.md`.
-2. **Version rule from the owner: raise versionCode only after a version is published on GitHub, not for each test build.** The next build is versionCode 10. `HELPER_VERSION` is separate and goes up whenever `CaptureService.kt` changes.
+2. **Version rule from the owner: raise versionCode only after a version is published on GitHub, not for each test build.** The next build is versionCode 11. `HELPER_VERSION` is separate and goes up whenever `CaptureService.kt` changes.
 3. Licence: GPL-3.0, chosen by the owner 2026-12-24 (`LICENSE`, README, Settings > About). The About link works once `LICENSE` is pushed.
 4. 0.2.0 is published. New work starts from `main`; publishing again needs the owner's yes each time.
 5. The owner's website page sazen.net/labs/secure-snap still says 0.1.1. `E:/Secure Snap/0 Lead/notes/Website brief.md` is updated to 0.2.0 for their website agent; use it only after 0.2.0 is released, and with new pictures.
@@ -300,3 +300,11 @@ Entries up to 2026-12-24 are in `docs/HISTORY.md`, unchanged. Read them only whe
 - **Checked:** one picture per second, the choice scene at 5 per second, sound -17.0 LUFS, true peak -1.1 dBFS. Not listened to. The owner has not judged it yet.
 - **UI update wanted by the owner** (all screens, buttons, flow). Advice given: 0.2.1, not 0.2.0 again. Waiting for the owner's decision, also about the two display faults.
 - No app code changed, nothing committed.
+
+### 2026-12-26 (0.2.0 replaced on GitHub: Stop buttons)
+- **With the owner's yes:** `main` moved to `26e7849`, the APK in release `v0.2.0` replaced, tag `v0.2.0` moved to the same commit, release notes got the Stop buttons and a line to download again (no update message, same version name). The first file had 4 downloads; it is kept as `builds/old/securesnap-0.2.0-release_code9_2026-12-25.apk`.
+- **New APK:** versionCode 10, SHA-256 `6abad73c8651`, release key checked. It differs from the build tested on the OPPO only in the commit number. Downloaded again without signing in: identical.
+- **Not tested:** installing this file over the first public 0.2.0; Stop buttons on other phones or Android versions, or during a recording (the code refuses it).
+- **Still in this version:** the two display faults (Share and Delete under the navigation buttons, half-drawn newest thumbnail).
+- `0 Lead/notes/Reddit post 3.md` mentions the Stop buttons. The owner posts it.
+- **Next:** the owner's decision on 0.2.1 (new UI, display faults; design pictures first) and on the introduction video.
