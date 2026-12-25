@@ -309,9 +309,7 @@ Entries up to 2026-12-24 are in `docs/HISTORY.md`, unchanged. Read them only whe
 - `0 Lead/notes/Reddit post 3.md` mentions the Stop buttons. The owner posts it.
 - **Next:** the owner's decision on 0.2.1 (new UI, display faults; design pictures first) and on the introduction video.
 
-### 2026-12-26 (comments on the first Reddit post read)
-- Source: the page saved by the owner on 2026-12-25, 16 of the 17 counted comments were in it.
-- **Samsung now has models:** Galaxy S26 Ultra (Android 17, One UI 9.0) failed with normal screenshots before 0.1.2 and works with 0.1.2, except Hulu ("Bitmap is not compatible with protected buffers"). Galaxy Z Flip 5 (Android 17, One UI 9): a banking app works with power + volume down. One UI 8.0 on Android 16 works, model not given.
-- **Still open:** Poco X6 Neo is on HyperOS 3, Android 15, with no answer to the two tests visible. Motorola Moto G56: no report visible.
-- One user asked for screen recording before 0.2.0 was out; one offered to test. The group allows promotion of an app only once a month (first post: 2026-12-22).
-- README: the two Galaxy models added as user reports, for screenshots only (nobody has reported on recording on a Samsung). No app code changed. Xiaomi with HyperOS on Android 15 is now listed under Known limitations (approved by the owner). Next: the owner answers the comments.
+### 2026-12-26 (phones confirmed by users, README updated)
+- **Screenshots work:** Galaxy S26 Ultra (Android 17, One UI 9, since 0.1.2), Galaxy Z Flip 5 (Android 17, One UI 9), a Samsung with One UI 8.0 on Android 16.
+- **Do not work:** Poco X6 Neo (HyperOS 3, Android 15); one health insurance app on the Motorola Moto G56 (known).
+- README: these Galaxy models, the Xiaomi limitation and clearer wording. No app code changed.
