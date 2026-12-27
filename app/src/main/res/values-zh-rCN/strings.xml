@@ -1,0 +1,265 @@
+<resources>
+    <string name="app_name">安全截图</string>
+
+    <!-- Home -->
+    <string name="status_protected_screens">受保护的画面</string>
+    <string name="watcher_title_on">监听已开启</string>
+    <string name="watcher_title_off">监听已关闭</string>
+    <string name="watcher_title_blocked">等待 Shizuku</string>
+    <string name="watcher_title_starting">正在启动…</string>
+    <string name="watcher_body_on">在任意受保护的应用里截图，就会保存到这里。</string>
+    <string name="watcher_body_off">打开监听，然后在任意受保护的应用里截图。</string>
+    <string name="watcher_body_shizuku">监听开关已打开，但 Shizuku 已停止。启动 Shizuku 后监听会自动开始。</string>
+    <string name="watcher_body_permission">监听开关已打开，但 Shizuku 需要你的授权。允许后监听会自动开始。</string>
+    <string name="watcher_body_starting">正在连接 Shizuku。</string>
+    <string name="shizuku_detail_needed">截图需要它</string>
+    <string name="action_capture_delayed">%1$d 秒后截图</string>
+    <string name="capture_delay_hint">给你时间切换应用。</string>
+    <string name="capture_countdown">%1$d 秒后截图，点按取消</string>
+    <string name="capture_countdown_hint">切换到你要截的应用。</string>
+    <string name="your_captures">你的截图（%1$d）</string>
+    <string name="capture_today">今天，%1$s</string>
+    <string name="setup_complete">设置完成</string>
+    <string name="setup_finish">完成设置</string>
+    <string name="settings_how_it_works_detail">步骤，以及什么会触发截图</string>
+    <string name="section_open">展开</string>
+    <string name="section_closed">收起</string>
+    <string name="status_title">状态</string>
+    <string name="status_shizuku">Shizuku</string>
+    <string name="status_watcher">监听</string>
+    <string name="status_connected">已连接</string>
+    <string name="status_permission_needed">需要授权</string>
+    <string name="status_not_running">未运行</string>
+    <string name="watcher_started">监听已开始</string>
+    <string name="watcher_stopped">监听已停止</string>
+    <string name="shizuku_detail">让本应用能完成截图</string>
+    <string name="protected_detail_supported">此安卓版本可用</string>
+    <string name="protected_detail_unsupported">此安卓版本不可用</string>
+    <string name="capture_failed_title">上次截图失败</string>
+    <string name="compat_title">受保护画面截图不可用</string>
+    <string name="compat_body">安卓 12–13 即使对 Root 也拒绝安全图层。请用安卓 14 以上，或用能移除 FLAG_SECURE 的 LSPosed/Magisk 模块。</string>
+    <string name="action_how_to_fix">如何解决</string>
+    <string name="action_dismiss">知道了</string>
+    <string name="status_waiting">等待 Shizuku</string>
+    <string name="status_off">关闭</string>
+    <string name="value_android14_needed">需要安卓 14 以上</string>
+    <string name="android12_notice">这台手机是安卓 %1$s。安卓 12-13 即使对 Root 也拒绝安全图层；请用安卓 14 以上，或用能移除 FLAG_SECURE 的 LSPosed/Magisk 模块。</string>
+    <string name="action_open_shizuku">打开 Shizuku</string>
+    <string name="action_allow">允许</string>
+    <string name="finish_setup_one">完成设置（还剩 1 步）</string>
+    <string name="finish_setup_many">完成设置（还剩 %1$d 步）</string>
+    <string name="action_start_watching">开始监听</string>
+    <string name="action_stop_watching">停止监听</string>
+    <string name="hint_watching_off">也可以从快捷设置磁贴或桌面小部件打开监听。</string>
+    <string name="hint_watching_on">正常截图即可。如果应用禁止截图，安全截图会自动截取。</string>
+    <string name="no_captures_title">还没有截图</string>
+    <string name="no_captures_body">在受保护的应用里截图，就会显示在这里。</string>
+    <string name="capture_content_description">受保护画面截图，%1$s</string>
+    <string name="settings">设置</string>
+    <string name="back">返回</string>
+
+    <!-- Setup -->
+    <string name="setup_install_title">安装 Shizuku</string>
+    <string name="setup_install_detail">安全截图用 Shizuku 截取受保护的画面。</string>
+    <string name="action_get_shizuku">获取 Shizuku</string>
+    <string name="setup_start_title">启动 Shizuku</string>
+    <string name="setup_start_detail">打开 Shizuku，用无线调试启动它。</string>
+    <string name="setup_allow_title">在 Shizuku 里允许安全截图</string>
+    <string name="setup_allow_detail">让安全截图能请 Shizuku 完成截图。</string>
+    <string name="setup_boot_title">开机启动 Shizuku</string>
+    <string name="setup_boot_detail">在 Shizuku 里打开开机启动，重启后它会自动回来。安全截图查不到这个设置，打开后点完成即可。</string>
+    <string name="action_done">完成</string>
+    <string name="setup_battery_title">允许安全截图在后台运行</string>
+    <string name="setup_battery_detail">防止手机为了省电把监听关掉。</string>
+    <string name="setup_battery_shizuku_title">允许 Shizuku 在后台运行</string>
+    <string name="setup_battery_shizuku_detail">在 Shizuku 的应用信息里打开电池，允许后台活动。</string>
+    <string name="action_open_app_info">打开应用信息</string>
+    <string name="setup_progress">已完成 %1$d/%2$d</string>
+    <string name="done_description">已完成</string>
+
+    <!-- Settings -->
+    <string name="settings_captures">截图保存到</string>
+    <string name="storage_gallery">相册</string>
+    <string name="storage_gallery_detail">图片在 Pictures/Screenshots，视频在 Movies/Secure Snap。其他应用能看到。</string>
+    <string name="storage_app">仅安全截图</string>
+    <string name="storage_app_detail">相册和其他应用看不到。</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_privacy">隐私</string>
+    <string name="allow_screenshots_title">允许截安全截图本身</string>
+    <string name="allow_screenshots_detail">关闭时，本应用在截图、录屏和最近任务里都会被隐藏。</string>
+    <string name="settings_how_it_works">工作原理</string>
+    <string name="settings_triggers">什么会触发截图</string>
+    <string name="settings_about">关于</string>
+    <string name="how_it_works_1">1. 启动 Shizuku（需要在开发者选项里打开无线调试）</string>
+    <string name="how_it_works_2">2. 在本应用里授予安全截图权限</string>
+    <string name="how_it_works_3">3. 在主页打开监听</string>
+    <string name="how_it_works_4">4. 正常用手机，用平常的按键截图</string>
+    <string name="how_it_works_5">5. 检测到受保护的应用时，安全截图会自动截取</string>
+    <string name="help_title">工作原理</string>
+    <string name="help_step_1">1. 启动 Shizuku 并允许安全截图。</string>
+    <string name="help_step_2">2. 打开监听。</string>
+    <string name="help_step_3">3. 在受保护的应用里按平常的截图键，截图就会到这里。</string>
+    <string name="help_close">知道了</string>
+    <string name="triggers_detail">监听会检测你平常的截图动作（电源+音量下、三指下滑等），并检查前台应用是否禁止截图。只有禁止时才会截取。</string>
+    <string name="about_more_apps">更多应用</string>
+    <string name="about_more_apps_value">Sazen Labs</string>
+    <string name="about_more_apps_url" translatable="false">https://sazen.net/labs/</string>
+    <string name="about_source">源代码与反馈</string>
+    <string name="about_source_value">GitHub</string>
+    <string name="about_source_url" translatable="false">https://github.com/sazenlabs/secure-snap</string>
+    <string name="about_licence">许可证</string>
+    <string name="about_licence_value">GPL-3.0</string>
+    <string name="about_licence_url" translatable="false">https://github.com/sazenlabs/secure-snap/blob/main/LICENSE</string>
+    <string name="about_no_browser">找不到能打开此链接的浏览器</string>
+    <string name="about_responsible_title">请负责任地使用</string>
+    <string name="about_responsible_text">安全截图用于保存你自己的信息，比如你自己的账号、票据和记录。应用禁止截图是有原因的，请尊重他人的隐私、你所用应用的条款，以及你所在地的法律。你对自己截取的内容负责。本应用不提供任何担保。</string>
+    <string name="about_version">版本</string>
+    <string name="about_min_android">最低安卓版本</string>
+    <string name="about_min_android_value">12</string>
+    <string name="about_supported">支持情况</string>
+    <string name="about_android12_note">安卓 12-13 对所有非系统 uid 都拒绝安全图层，包括 Root。请用安卓 14 以上，或用能移除 FLAG_SECURE 的 LSPosed/Magisk 模块。</string>
+
+    <!-- Diagnostic report -->
+    <string name="settings_feedback">反馈</string>
+    <string name="settings_feedback_detail">有问题？生成一份报告，用邮件或其他应用发送。</string>
+    <string name="settings_logging_on">日志记录已开启。</string>
+    <string name="action_create_report">生成报告</string>
+    <string name="action_report">报告</string>
+    <string name="report_title">安全截图报告</string>
+    <string name="report_intro">选择出了什么问题，照下面的步骤做。报告绝不包含你的图片、视频或屏幕上的内容，你不发送就什么都不会发出去。</string>
+    <string name="report_question">出了什么问题？</string>
+    <string name="report_problem_black">图片是黑的</string>
+    <string name="report_problem_nothing">没有保存图片</string>
+    <string name="report_problem_error">出现了错误提示</string>
+    <string name="report_problem_unwanted">它截了一张我没要求的图</string>
+    <string name="report_problem_other">其他问题，或只是反馈</string>
+    <string name="report_steps_black">1. 点下面的开始记录日志。\n2. 打开会出黑图的应用，用平常的方式截图。\n3. 回到这里，点 5 秒后截图，回到同一个画面等待。\n4. 看两张图片，在下面写明哪一张是黑的。\n5. 如果你愿意分享应用名称，打开包含应用名称，然后发送报告。</string>
+    <string name="report_steps_nothing">1. 确认主页显示监听已开启。\n2. 点下面的开始记录日志。\n3. 打开应用，按电源+音量下。\n4. 如果你平常是滑动或其他方式截图，也试一下。\n5. 回到这里，点 5 秒后截图，回到同一个画面等待。\n6. 回到这里发送报告。</string>
+    <string name="report_steps_error">1. 点下面的开始记录日志。\n2. 再做一遍同样的操作，直到错误出现。\n3. 回到这里，点 5 秒后截图，回到同一个画面等待。\n4. 回到这里发送报告，错误文字会包含在内。</string>
+    <string name="report_steps_unwanted">1. 点下面的开始记录日志。\n2. 像出问题时那样用手机，但不要自己截图。\n3. 出现不想要的图片时，回到这里。\n4. 在下面写明你当时在做什么，然后发送报告。</string>
+    <string name="report_steps_other">反馈或想法写在下面发送即可，不需要日志。\n\n如果是问题，点下面的开始记录日志，让问题再发生一次，然后回到这里发送报告。</string>
+    <string name="report_note">补充说明（可选）</string>
+    <string name="report_names_title">包含应用名称</string>
+    <string name="report_names_detail">显示你截了哪些应用。关闭时显示为 app1、app2。</string>
+    <string name="report_preview">将要发送的内容</string>
+    <string name="logging_off_title">日志记录已关闭</string>
+    <string name="logging_off_body">目前没有在记录。重复问题之前先打开它。日志开启后，这里会出现 5 秒后截图按钮。</string>
+    <string name="logging_on_title">日志记录已开启</string>
+    <string name="logging_on_body">现在照上面的步骤重复问题。请避开有私人信息的画面。日志会一直记录，直到你停止它。</string>
+    <string name="action_start_logging">开始记录日志</string>
+    <string name="action_stop_logging">停止记录日志</string>
+    <string name="action_restart_logging">重新开始</string>
+    <string name="action_delete_log">删除日志</string>
+    <string name="logging_stopped_title">日志记录已停止</string>
+    <string name="logging_stopped_body">不再记录。日志已备好，可用底部按钮发送。重新开始会替换它。</string>
+    <string name="report_names_hint">包含应用名称有助于我们测试那个应用。</string>
+    <string name="report_loading">正在收集信息…</string>
+    <string name="report_copy">复制</string>
+    <string name="report_copied">报告已复制</string>
+    <string name="report_email">邮件</string>
+    <string name="report_no_email">找不到邮件应用。请改用复制或分享。</string>
+    <string name="feedback_email" translatable="false">securesnap@sazen.net</string>
+
+    <!-- Theme -->
+    <string name="theme_system">跟随手机</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_you">壁纸取色</string>
+
+    <!-- Capture -->
+    <string name="shizuku_not_running">Shizuku 未运行，请先启动它。</string>
+    <string name="shizuku_permission_missing">未授予 Shizuku 权限。打开安全截图并授予。</string>
+    <string name="saved_to">已把 %1$s 保存到 %2$s</string>
+    <string name="screenshot_failed">截图失败：%1$s</string>
+    <string name="location_gallery">Pictures/Screenshots</string>
+    <string name="location_app">安全截图存储</string>
+    <string name="error_create_file">无法创建图片文件</string>
+    <string name="error_open_file">无法打开图片文件</string>
+    <string name="error_empty_capture">截到的内容为空</string>
+    <string name="error_secure_refused">系统拒绝截取此画面。安卓 12-13 只允许系统应用截安全图层；请用安卓 14 以上，或用能移除 FLAG_SECURE 的 LSPosed/Magisk 模块。</string>
+    <string name="error_protected_video">此视频受应用保护，无法截取。</string>
+    <string name="error_helper_slow">手机太忙，没能完成截图。请重试。</string>
+    <string name="error_capture_timeout">系统没有回应截图请求。屏幕可能已锁定或熄灭。</string>
+
+    <!-- Notifications -->
+    <string name="channel_result">截图完成</string>
+    <string name="channel_failure">截图失败</string>
+    <string name="channel_watcher">截图监听</string>
+    <string name="notification_taken_title">截图完成</string>
+    <string name="notification_taken_text">已保存到 %1$s。点按查看。</string>
+    <string name="notification_failed_title">截图失败</string>
+    <string name="action_share">分享</string>
+    <string name="action_delete">删除</string>
+    <string name="screenshot_deleted">截图已删除</string>
+    <string name="screenshot_delete_failed">无法删除截图</string>
+    <string name="watcher_active_title">安全截图正在监听</string>
+    <string name="watcher_active_text">正常截图即可——受保护的画面会自动截取</string>
+    <string name="watcher_permission_title">需要 Shizuku 权限</string>
+    <string name="watcher_permission_text">点按打开安全截图并允许</string>
+    <string name="watcher_waiting_title">等待 Shizuku</string>
+    <string name="watcher_waiting_text">点按打开 Shizuku。它运行后监听会自动恢复</string>
+    <string name="watcher_starting_title">安全截图正在启动</string>
+    <string name="watcher_starting_text">正在连接 Shizuku…</string>
+    <string name="action_turn_off">关闭</string>
+
+    <!-- Viewer -->
+    <string name="viewer_title">截图</string>
+    <string name="viewer_page">%1$d/%2$d</string>
+    <string name="viewer_metadata">%1$s · %2$s</string>
+    <string name="viewer_delete_title">删除这张截图？</string>
+    <string name="viewer_delete_body">这会把文件从 %1$s 中删除，无法撤销。</string>
+    <string name="viewer_delete_confirm">删除</string>
+    <string name="viewer_cancel">取消</string>
+    <string name="viewer_share">分享</string>
+    <string name="select">选择</string>
+    <string name="selected_count">已选 %1$d 项</string>
+    <string name="cancel">取消</string>
+    <string name="save_to_gallery">保存到相册</string>
+    <string name="delete_selected">删除</string>
+    <string name="delete_selected_title">删除 %1$d 张截图？</string>
+    <string name="delete_selected_body">这会删除所选截图，无法撤销。</string>
+    <string name="moved_to_gallery">已把 %1$d 张截图移到 Pictures/Screenshots</string>
+    <string name="move_failed">无法把截图移到相册</string>
+    <string name="deleted_captures">已删除 %1$d 张截图</string>
+
+    <!-- Tiles / widget -->
+    <string name="widget_description">打开或关闭截图监听</string>
+    <string name="widget_label">安全截图监听</string>
+    <string name="tile_watcher">截图监听</string>
+    <string name="tile_watching">监听中</string>
+    <string name="tile_waiting">等待 Shizuku</string>
+    <string name="widget_content_description">安全截图监听：%1$s。点按%2$s。</string>
+    <string name="widget_turn_on">打开</string>
+    <string name="widget_turn_off">关闭</string>
+
+    <!-- Screen recording and videos -->
+    <string name="action_record">录制屏幕</string>
+    <plurals name="record_hint">
+        <item quantity="other">%1$d 秒切换应用，最长 %2$d 分钟。无声音。</item>
+    </plurals>
+    <string name="record_countdown">%1$d 秒后开始，点按取消</string>
+    <string name="record_stop">停止录制（%1$s）</string>
+    <string name="record_saving">正在保存视频…</string>
+    <string name="settings_recording">录制屏幕</string>
+    <string name="recording_fps">帧率</string>
+    <string name="fps_title">每秒 %1$d 帧</string>
+    <string name="fps_15_detail">最适合内存较小的手机</string>
+    <string name="fps_20_detail">均衡之选</string>
+    <string name="fps_30_detail">最流畅，最占内存</string>
+    <string name="recording_note">视频没有声音，2 分钟后自动停止。受保护的流媒体视频无法录制。</string>
+    <string name="location_gallery_video">Movies/Secure Snap</string>
+    <string name="video_content_description">录屏，%1$s</string>
+    <string name="video_content_description_length">录屏，%1$s，时长 %2$s</string>
+    <string name="viewer_title_video">录屏</string>
+    <string name="video_play">播放</string>
+    <string name="video_pause">暂停</string>
+    <string name="video_position">视频进度</string>
+    <string name="video_time">%1$s / %2$s</string>
+    <string name="video_play_failed">无法播放此视频</string>
+    <string name="video_deleted">视频已删除</string>
+    <string name="video_delete_failed">无法删除视频</string>
+    <string name="moved_videos_to_gallery">已把 %1$d 个视频移到 Movies/Secure Snap</string>
+    <string name="moved_mixed_to_gallery">已移动 %1$d 项。图片在 Pictures/Screenshots，视频在 Movies/Secure Snap</string>
+    <string name="error_create_video">无法创建视频文件</string>
+    <string name="error_unfinished_video">视频没有正常完成</string>
+</resources>

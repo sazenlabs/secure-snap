@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "own_x" replaces "x" while the app uses its own helper; see HelperAccess.text -->
+    <string name="own_watcher_title_blocked">等待助手</string>
+    <string name="own_watcher_body_shizuku">监听开关已打开，但助手未运行。启动它后监听会自动开始。</string>
+    <string name="own_watcher_body_permission">监听开关已打开，但助手还没准备好。</string>
+    <string name="own_watcher_body_starting">正在连接助手。</string>
+    <string name="own_status_shizuku">助手</string>
+    <string name="own_status_waiting">等待助手</string>
+    <string name="own_action_open_shizuku">启动助手</string>
+    <string name="own_how_it_works_1">1. 在开发者选项里打开无线调试，并把安全截图配对一次</string>
+    <string name="own_how_it_works_2">2. 启动助手（手机每次重启后都要再启动）</string>
+    <string name="own_help_step_1">1. 启动助手。</string>
+    <string name="own_shizuku_not_running">助手未运行。打开安全截图并启动它。</string>
+    <string name="own_shizuku_permission_missing">助手还没准备好。打开安全截图并启动它。</string>
+    <string name="own_watcher_permission_title">助手未就绪</string>
+    <string name="own_watcher_waiting_title">等待助手</string>
+    <string name="own_watcher_waiting_text">点按启动它。它运行后监听会自动恢复</string>
+    <string name="own_watcher_starting_text">正在连接助手…</string>
+    <string name="own_tile_waiting">等待助手</string>
+    <string name="own_rec_error_connect">无法启动录制。请确认助手正在运行，然后重试。</string>
+
+    <!-- Setup steps in Settings -->
+    <string name="access_pair_title">把安全截图与这台手机配对</string>
+    <string name="access_pair_detail">只需一次，通过无线调试完成。</string>
+    <string name="access_set_up">设置</string>
+    <string name="access_start_title">启动助手</string>
+    <string name="access_start_detail">手机每次重启后都要再启动。</string>
+    <string name="access_start">启动</string>
+
+    <!-- The helper screen -->
+    <string name="access_screen_title">助手</string>
+    <string name="access_state_running">助手正在运行，安全截图可以使用了。</string>
+    <string name="access_state_stopped">助手未运行。请按下面的步骤操作。</string>
+    <string name="access_starting">正在启动助手…</string>
+    <string name="access_step_debugging">1. 打开无线调试</string>
+    <string name="access_step_developer_detail">先打开开发者选项：在关于手机里连点版本号七次。然后回到这里。</string>
+    <string name="access_step_debugging_detail">连接 Wi-Fi。在开发者选项里打开无线调试。</string>
+    <string name="access_step_debugging_on">无线调试已打开。</string>
+    <string name="access_open_settings">打开设置</string>
+    <string name="access_step_pair">2. 配对一次</string>
+    <string name="access_step_pair_detail">点配对，然后打开无线调试，点使用配对码配对设备。把配对码输入安全截图的通知里，不要关闭显示配对码的窗口。</string>
+    <string name="access_step_pair_done">已配对。只有启动失败时才需要重新配对。</string>
+    <string name="access_step_notifications">先允许安全截图的通知，配对码要输入到通知里。</string>
+    <string name="access_pair">配对</string>
+    <string name="access_pair_again">重新配对</string>
+    <string name="access_step_start">3. 启动助手</string>
+    <string name="access_step_start_detail">这一步需要无线调试保持打开。</string>
+    <string name="access_privacy">助手只在这台手机上运行，只为安全截图工作。它的权限相当于一台用 USB 调试连接的电脑。</string>
+
+    <!-- Pairing notification -->
+    <string name="access_channel">配对</string>
+    <string name="access_waiting_title">等待配对窗口</string>
+    <string name="access_waiting_text">打开无线调试，点使用配对码配对设备。</string>
+    <string name="access_code_title">输入配对码</string>
+    <string name="access_code_text">保持显示配对码的窗口打开。展开此通知，点输入配对码，输入六位数字。</string>
+    <string name="access_code_enter">输入配对码</string>
+    <string name="access_code_hint">六位配对码</string>
+    <string name="access_code_wrong">这个配对码不对，请用当前显示的</string>
+    <string name="access_failed_title">没成功，需要新的配对码</string>
+    <string name="access_failed_text">再点一次使用配对码配对设备，把新配对码输入这里。</string>
+    <string name="access_code_length">配对码是六位数字，请重试</string>
+    <string name="access_code_failed">配对失败。请重新打开配对窗口</string>
+    <string name="access_cancel">取消</string>
+    <string name="access_pairing">正在配对…</string>
+    <string name="access_ready">安全截图已就绪</string>
+    <string name="access_ready_detail">助手正在运行。</string>
+    <string name="access_paired_only">已配对，但助手没有启动</string>
+
+    <string name="access_error_not_found">找不到无线调试。请确认它已打开，且手机已连接 Wi-Fi。</string>
+    <string name="access_error_not_paired">手机已不认识安全截图了，请重新配对。</string>
+    <string name="access_error_no_report">助手已启动但没有回应，请重试。</string>
+    <string name="access_error_other">无法连接无线调试。把它关掉再打开，然后重试。</string>
+    <!-- The choice between the two ways -->
+    <string name="method_title">安全截图获取权限的方式</string>
+    <string name="method_own">内置助手</string>
+    <string name="method_own_detail">不需要其他应用，使用无线调试。</string>
+    <string name="method_shizuku">Shizuku</string>
+    <string name="method_shizuku_detail">适合已经在用 Shizuku 的人。</string>
+    <string name="method_busy">请先停止录制。</string>
+    <string name="stop_own">停止助手</string>
+    <string name="stop_shizuku">停止 Shizuku</string>
+    <string name="stop_own_title">停止助手？</string>
+    <string name="stop_own_body">在重新启动助手之前，安全截图无法截图或录制。重新启动需要无线调试保持打开。</string>
+    <string name="stop_shizuku_title">停止 Shizuku？</string>
+    <string name="stop_shizuku_body">其他使用 Shizuku 的应用也会停止工作。你可以在 Shizuku 应用里重新启动它。</string>
+    <string name="stop_confirm">停止</string>
+    <string name="stop_failed">没成功，请重试。</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rec_tile">录制屏幕</string>
+    <string name="rec_fgs_subtype">用户录制期间录制屏幕</string>
+    <string name="rec_channel">录制屏幕</string>
+    <string name="rec_channel_result">录制结果</string>
+    <string name="rec_countdown">%1$d 秒后开始录制</string>
+    <string name="rec_recording">录制中 %1$s/%2$s</string>
+    <string name="rec_saving">正在保存视频</string>
+    <string name="rec_stop">停止</string>
+    <string name="rec_saved_title">录制已保存</string>
+    <string name="rec_saved">已保存到 %1$s，文件名为 %2$s。</string>
+    <string name="rec_failed_title">录制失败</string>
+    <string name="rec_stopped_memory">手机内存不足，提前停止了。</string>
+    <string name="rec_stopped_screen_off">屏幕熄灭时停止了。</string>
+    <string name="rec_stopped_storage">手机存储空间快满了，提前停止了。</string>
+    <string name="rec_stopped_capture_failed">无法截取屏幕，提前停止了。</string>
+    <string name="rec_stopped_refused">这台手机不允许截取屏幕，提前停止了。</string>
+    <string name="rec_stopped_protected">屏幕上出现了受保护的视频，停止了。这类视频无法录制。</string>
+    <string name="rec_stopped_error">出了点问题，提前停止了。</string>
+    <string name="rec_error_unsupported">录制屏幕需要安卓 14 或更新版本。</string>
+    <string name="rec_error_memory">可用内存不足，无法录制。关掉一些应用再试。</string>
+    <string name="rec_error_storage">可用存储空间不足，无法录制。腾出一些空间再试。</string>
+    <string name="rec_error_busy">上一次录制还在收尾，稍后再试。</string>
+    <string name="rec_error_refused">这台手机不允许截取屏幕，所以什么都没录到。</string>
+    <string name="rec_error_protected">屏幕上有受保护的视频，这类视频无法录制。</string>
+    <string name="rec_error_capture">无法截取屏幕，所以什么都没录到。</string>
+    <string name="rec_error_helper">录制助手停止工作了，视频没能保存。</string>
+    <string name="rec_error_connect">无法启动录制。请确认 Shizuku 正在运行，然后重试。</string>
+    <string name="rec_error_start">录制无法开始。打开安全截图再试。</string>
+    <string name="rec_error_other">录制没能保存：%1$s</string>
+</resources>

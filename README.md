@@ -1,5 +1,7 @@
 # Secure Snap
 
+[简体中文](README.zh-CN.md)
+
 Secure Snap is an Android app that captures screens which normally block screenshots (`FLAG_SECURE`). It gets the access it needs from a built-in helper or from [Shizuku](https://shizuku.rikka.app/), without root, so a normal screenshot button press can save a protected screen that Android would otherwise refuse.
 
 Your captures stay on your phone: no accounts, no analytics. The internet is used only to check for app updates.
